@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.15（2026-11-28）
+
+1.2“损失函数来自最大似然”那张卡的要点重写：先分清模型的权重和模型输出的分布，再说损失怎么来；加上选读，把交叉熵和均方误差的推导用数字各算一遍。
+
+In 1.2, the key point of the card "the loss function comes from maximum likelihood" is rewritten to tell the model's weights apart from the distribution it outputs before saying where the loss comes from; a further reading works the derivations of cross-entropy and mean squared error through with numbers.
+
 ## 1.14（2026-11-28）
 
 1.1 加上选读“权重共享：一组权重用在很多位置，梯度怎么算”，带一个算出来的例子；正文里那句先说清权重共享是什么。

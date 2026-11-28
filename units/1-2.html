@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=03659c5e">
+<link rel="stylesheet" href="../assets/site.css?v=6ccc6fe9">
 </head>
 <body>
 <main class="main">
@@ -34,8 +34,20 @@
 <ol class="thread"><li><a href="#c-1-2-likelihood">损失函数不是拍脑袋定的：它来自最大似然</a></li><li><a href="#c-1-2-adam">Adam = 动量 + 每个参数各自的步长</a></li><li><a href="#c-1-2-init">初始化决定信号能不能穿过几十层</a></li><li><a href="#c-1-2-generalize">训练误差低不等于学会了：要看没见过的数据</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
 <li class="icard" id="c-1-2-likelihood"><h3><span class="i-num">1</span>损失函数不是拍脑袋定的：它来自最大似然</h3>
-<p class="i-essence">让模型输出一个概率分布的参数，再问“哪组参数让观测到的数据最可能出现”，取负对数就得到损失。假设输出服从高斯分布，得到的是均方误差；假设是类别分布，得到的就是交叉熵。</p>
-<div class="i-detail"><p><strong class="h">换一个角度看模型的输出。</strong> 不把模型看成“直接给出答案”，而是看成“给出一个概率分布”：输入一段文字，模型输出词表里每个词作为下一个词的概率。</p><p><strong class="h">什么样的模型是好的。</strong> 训练数据里，这段文字后面实际跟着的是某个词。好的模型应该给这个词高的概率。对整个训练集：把模型给每个“正确答案”的概率全部乘起来，这个乘积越大越好。这叫最大似然：调整参数，让观测到的数据在模型看来最有可能出现。</p><p><strong class="h">从乘积到求和。</strong> 很多个小于 1 的数相乘，结果小得没法用浮点数表示。取对数，乘积变成求和，大小关系不变。再加一个负号，把“最大化”变成“最小化”。于是得到：</p><p>损失 = −（每个样本上，模型给正确答案的概率的对数）的平均</p><p>这就是交叉熵损失。<mark>它不是谁规定的，而是“让数据最可能”这个要求的直接结果</mark>。</p><p><strong class="h">几个可以检验的性质。</strong></p><ul><li>模型给正确答案的概率是 1，损失是 0。</li><li>概率越小，损失越大；概率趋近 0 时损失趋向无穷。所以模型“很有把握地答错”会受到很重的惩罚。</li><li>模型完全在瞎猜（V 个选项各 1/V），损失是 ln V。1.3 用这个数来检查训练的起点。</li></ul><p><strong class="h">换一种假设，就换一种损失。</strong> 如果任务是预测一个连续的数值（比如温度），可以假设“真实值 = 模型的预测 + 一个服从高斯分布的误差”。对这个假设做同样的推导（写出概率、取负对数），得到的恰好是预测值和真实值之差的平方：均方误差。</p><p>所以选损失函数，实际上是在回答“模型的输出代表什么样的分布”。分类用交叉熵，回归用均方误差，背后是同一个原则。UDL（《Understanding Deep Learning》）第 5 章把这个推导做成了一个通用的“配方”。</p><p><strong class="h">从 logits 到概率。</strong> 模型最后一层输出的是 V 个任意的实数（叫 logits）。softmax 把它们变成概率：先取指数（保证为正），再除以总和（保证加起来是 1）。实际代码里 softmax 和取对数是合在一起算的，为的是数值稳定（4.4 讲过其中的技巧）。4.2 提到的“线性层加交叉熵”的融合 kernel，融合的就是这最后几步。</p></div>
+<p class="i-essence">把模型的输出当成一个概率分布：分类时是每一类的概率，回归时是一个高斯分布的均值。训练就是调整模型的权重，让训练数据里实际出现的答案在这个分布下的概率尽量大，这叫最大似然。对这个概率取负对数，就是损失：分类推出来是交叉熵，回归推出来是均方误差。</p>
+<div class="i-detail"><p><strong class="h">换一个角度看模型的输出。</strong> 不把模型看成“直接给出答案”，而是看成“给出一个概率分布”：输入一段文字，模型输出词表里每个词作为下一个词的概率。</p><p><strong class="h">什么样的模型是好的。</strong> 训练数据里，这段文字后面实际跟着的是某个词。好的模型应该给这个词高的概率。对整个训练集：把模型给每个“正确答案”的概率全部乘起来，这个乘积越大越好。这叫最大似然：调整参数，让观测到的数据在模型看来最有可能出现。</p><p><strong class="h">从乘积到求和。</strong> 很多个小于 1 的数相乘，结果小得没法用浮点数表示。取对数，乘积变成求和，大小关系不变。再加一个负号，把“最大化”变成“最小化”。于是得到：</p><p>损失 = −（每个样本上，模型给正确答案的概率的对数）的平均</p><p>这就是交叉熵损失。<mark>它不是谁规定的，而是“让数据最可能”这个要求的直接结果</mark>。</p><p><strong class="h">几个可以检验的性质。</strong></p><ul><li>模型给正确答案的概率是 1，损失是 0。</li><li>概率越小，损失越大；概率趋近 0 时损失趋向无穷。所以模型“很有把握地答错”会受到很重的惩罚。</li><li>模型完全在瞎猜（V 个选项各 1/V），损失是 ln V。1.3 用这个数来检查训练的起点。</li></ul><p><strong class="h">换一种假设，就换一种损失。</strong> 如果任务是预测一个连续的数值（比如温度），可以假设“真实值 = 模型的预测 + 一个服从高斯分布的误差”。误差的宽度（σ）取一个固定的数，对这个假设做同样的推导（写出概率、取负对数），和模型有关的只剩下预测值和真实值之差的平方，其余都是常数：让它最小，就是让均方误差最小。下面的选读把两个推导都算了一遍。</p><p>所以选损失函数，实际上是在回答“模型的输出代表什么样的分布”。分类用交叉熵，回归用均方误差，背后是同一个原则。UDL（《Understanding Deep Learning》）第 5 章把这个推导做成了一个通用的“配方”。</p><p><strong class="h">从 logits 到概率。</strong> 模型最后一层输出的是 V 个任意的实数（叫 logits）。softmax 把它们变成概率：先取指数（保证为正），再除以总和（保证加起来是 1）。实际代码里 softmax 和取对数是合在一起算的，为的是数值稳定（4.4 讲过其中的技巧）。4.2 提到的“线性层加交叉熵”的融合 kernel，融合的就是这最后几步。</p></div>
+<details class="i-more"><summary>选读：把推导算一遍：从“让数据最可能出现”到交叉熵和均方误差</summary><div class="i-detail"><p><strong class="h">先分清两样东西。</strong> 这里有两层“参数”，最容易混：</p><ul><li>模型的权重 θ：训练要调的就是它。</li><li>模型输出的分布：分类时是每一类的概率，回归时是一个高斯分布的均值 μ。它是模型算出来的，跟着输入变，也跟着 θ 变。</li></ul><p>最大似然问的是：θ 取什么值，能让训练数据里实际出现的那些答案，在模型给出的分布下概率最大？</p><p><strong class="h">分类：一步步推出交叉熵。</strong> 三个样本，三个类别，模型给出的概率和实际答案如下（数字示意）：</p><table><thead><tr><th>样本</th><th>模型给三类的概率</th><th>实际答案</th><th>给实际答案的概率</th><th>−ln</th></tr></thead><tbody><tr><td>1</td><td>(0.7, 0.2, 0.1)</td><td>第 1 类</td><td>0.7</td><td>0.36</td></tr><tr><td>2</td><td>(0.1, 0.6, 0.3)</td><td>第 3 类</td><td>0.3</td><td>1.20</td></tr><tr><td>3</td><td>(0.2, 0.2, 0.6)</td><td>第 3 类</td><td>0.6</td><td>0.51</td></tr></tbody></table><ul><li><em>似然。</em> 把样本看成彼此独立，整份数据出现的概率是三者相乘：0.7 × 0.3 × 0.6 = 0.126。换一组 θ，这三个概率跟着变，乘积也跟着变；训练要找的，是让这个乘积最大的 θ。</li><li><em>取对数。</em> 乘积变成求和：ln 0.126 = ln 0.7 + ln 0.3 + ln 0.6 ≈ −2.07。对数是单调的，乘积最大和对数之和最大是同一件事。</li><li><em>加负号、取平均。</em> (0.36 + 1.20 + 0.51) ÷ 3 = 0.69。这就是这三个样本上的交叉熵损失，训练把它往小里推。</li></ul><p>取对数不只是为了好算。一个 batch 里有几十万个 token，每个概率都小于 1，直接相乘会小到浮点数表示不了：1000 个 token、每个概率 0.1，乘积是 10⁻¹⁰⁰⁰，float32 能表示的最小正数约 10⁻⁴⁵，算出来就是 0。取对数以后是 1000 个 −2.3 相加，等于 −2302.6，毫无问题。</p><p>为什么叫“交叉熵”：对一个样本，正确答案可以写成一个分布 p，正确的那一类为 1，其余为 0；模型的分布是 q。信息论里 p 和 q 的交叉熵是 −Σ p × ln q，p 只有一项是 1，算下来只剩 −ln q（正确答案），正是上表的最后一列。</p><p><strong class="h">回归：同一套步骤推出均方误差。</strong> 预测一个连续的数，比如气温。假设：真实值 y 落在以模型的预测 μ 为中心、宽度为 σ 的高斯分布里，σ 是一个固定的数。这个分布在 y 处的概率密度是</p><p>p(y) = 1 ÷ √(2πσ²) × exp(−(y − μ)² ÷ 2σ²)</p><p>照样取负对数：</p><p>−ln p(y) = (y − μ)² ÷ 2σ² + ½ ln(2πσ²)</p><p>后一项和模型无关，是常数；前一项里的 2σ² 也是常数。所以让所有样本的 −ln p 之和最小，就是让 Σ (y − μ)² 最小，除以样本数就是均方误差。比如真实气温 (20, 25, 18)、预测 (21, 24, 18)，误差的平方是 (1, 1, 0)，均方误差 0.67；取 σ = 1，负对数似然的平均是 0.67 ÷ 2 + 0.92 = 1.25，差的只是一个倍数和一个常数，哪组 θ 最好，两者的答案一样。</p><p>还有两点：</p><ul><li><em>σ 不固定时。</em> 如果让模型同时输出 σ（它对这次预测有多大把握），前一项要除以各自的 σ²，后一项也不再是常数，损失就不是均方误差了：模型在没把握的地方给大的 σ，误差被除小，但要付出 ln σ 的代价。PyTorch 的 <code>GaussianNLLLoss</code> 就是这个。</li><li><em>换一种分布，换一种损失。</em> 假设误差服从拉普拉斯分布，同样推下去得到的是平均绝对误差（L1 损失），它对离群的大误差没那么敏感。</li></ul><p><strong class="h">和 1.3 对上。</strong> 模型刚初始化、对 V 个词一视同仁时，给正确答案的概率是 1/V，损失是 −ln(1/V) = ln V。GPT-2 的词表 V = 50257，ln V ≈ 10.82：训练第一步的损失应该在这附近，差得远就说明初始化有问题。</p><p><strong class="h">在 PyTorch 里核对。</strong></p><pre>import torch, torch.nn.functional as F
+
+logits = torch.tensor([[2.0, 0.5, -1.0]])        # 模型的三个输出（logits）
+target = torch.tensor([0])                       # 正确答案是第 0 类
+p = F.softmax(logits, dim=-1)
+print(-torch.log(p[0, 0]))                       # 手算：−ln（给正确答案的概率），0.2413
+print(F.cross_entropy(logits, target))           # 同一个数
+
+y = torch.tensor([20.0, 25.0, 18.0])             # 真实气温
+mu = torch.tensor([21.0, 24.0, 18.0])            # 模型的预测
+print(F.mse_loss(mu, y))                                       # 0.6667
+print(F.gaussian_nll_loss(mu, y, torch.ones(3), full=True))   # σ = 1：0.6667 ÷ 2 + 0.9189 = 1.2523</pre></div></details>
 <p class="i-analogy"><b>打个比方</b>像侦探推理：在所有可能的解释里，挑最能解释现场证据的那一个。</p>
 <p class="i-impl">所以分类用交叉熵不是习惯，而是因为模型输出的是概率；换了对输出的分布假设，就换了损失函数。</p>
 <div class="i-builds">后面会用到 <a href="1-3.html#c-p1-3-curves">读损失曲线：训练和验证两条线，几种典型的形状</a><a href="10-1.html#c-p10-1-differences">和监督学习的三个不同：没有标准答案、奖励有延迟、数据是自己产生的</a><a href="10-2.html#c-p10-2-policy">策略路线：直接调整策略，让得分高的动作更常出现</a><a href="10-4.html#c-p10-4-rlhf">大模型的对齐：用人的偏好当奖励（RLHF）</a></div>
@@ -78,13 +90,13 @@
 <a class="next" href="1-3.html"><small>下一单元</small>1.3 训练实践与诊断</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.14 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=03659c5e"></script>
-<script src="../assets/demos.js?v=03659c5e"></script>
-<script src="../assets/code.js?v=03659c5e"></script>
-<script src="../assets/motion.js?v=03659c5e"></script>
-<script src="../assets/theme.js?v=03659c5e"></script>
+<script src="../assets/reading.js?v=6ccc6fe9"></script>
+<script src="../assets/demos.js?v=6ccc6fe9"></script>
+<script src="../assets/code.js?v=6ccc6fe9"></script>
+<script src="../assets/motion.js?v=6ccc6fe9"></script>
+<script src="../assets/theme.js?v=6ccc6fe9"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
