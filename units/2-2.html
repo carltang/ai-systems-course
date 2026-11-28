@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=6ccc6fe9">
+<link rel="stylesheet" href="../assets/site.css?v=d53b9336">
 </head>
 <body>
 <main class="main">
@@ -30,7 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 2 部分 · PyTorch 执行栈</span>2.2 autograd 引擎</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>调用 backward() 时，PyTorch 到底做了什么？</div><div class="frame-c">承接 1.1 的反向传播（原理）和 2.1 的张量（数据结构）：这一单元看框架怎样把反向传播自动化。</div></div>
-<div class="story"><p>线索是：前向计算时，每个算子除了算出结果，还顺手记了一笔账 → backward() 就是照着这本账从后往前走一遍 → 为了能走回去，前向的很多中间结果必须留着，这是训练显存的大头 → 每个算子“怎么往回走”的公式集中写在一张表里 → 最后是几种让记账暂停或出错的情况。7.1 讲过的 DDP 钩子、FSDP 的反向预取，都挂在这台引擎上。</p></div>
+<div class="story"><p>线索是：前向计算时，每个算子除了算出结果，还顺手记了一笔账 → backward() 就是照着这本账从后往前走一遍 → 为了能走回去，前向的很多中间结果必须留着，这是训练显存的大头 → 每个算子“怎么往回走”的公式集中写在一张表里 → 最后是几种让记账暂停或出错的情况。第 7 部分会讲到的 DDP 钩子、FSDP 的反向预取，都挂在这台引擎上。</p></div>
 <ol class="thread"><li><a href="#c-p2-2-record">前向时，每个算子顺手记下一个“反向节点”，连成一张图</a></li><li><a href="#c-p2-2-engine">backward() 是对这张图的一次遍历：谁的上游都到齐了，就执行谁</a></li><li><a href="#c-p2-2-saved">为了能反向，前向的中间结果要一直留着：训练显存的大头</a></li><li><a href="#c-p2-2-derivatives">每个算子“怎么往回走”，写在一张表里，代码是照着它生成的</a></li><li><a href="#c-p2-2-modes">不记账、剪断、和改了被记下的东西：no_grad、detach 与原地操作</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
 <li class="icard" id="c-p2-2-record"><h3><span class="i-num">1</span>前向时，每个算子顺手记下一个“反向节点”，连成一张图</h3>
@@ -119,11 +119,11 @@ c.sum().backward()   # 报错</pre><p>这个检查是保护你的：没有它，
 </main>
 <footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=6ccc6fe9"></script>
-<script src="../assets/demos.js?v=6ccc6fe9"></script>
-<script src="../assets/code.js?v=6ccc6fe9"></script>
-<script src="../assets/motion.js?v=6ccc6fe9"></script>
-<script src="../assets/theme.js?v=6ccc6fe9"></script>
+<script src="../assets/reading.js?v=d53b9336"></script>
+<script src="../assets/demos.js?v=d53b9336"></script>
+<script src="../assets/code.js?v=d53b9336"></script>
+<script src="../assets/motion.js?v=d53b9336"></script>
+<script src="../assets/theme.js?v=d53b9336"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

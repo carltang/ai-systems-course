@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=6ccc6fe9">
+<link rel="stylesheet" href="../assets/site.css?v=d53b9336">
 </head>
 <body>
 <main class="main">
@@ -88,7 +88,7 @@ print(torch.cuda.max_memory_allocated() / 2**30)   # 这一步的峰值，GiB</p
 <li class="i-lead">分配器管的是“怎么分”。更实际的问题是：训练时这些显存到底分给了谁。</li>
 <li class="icard" id="c-p2-1-budget"><h3><span class="i-num">5</span>训练时的显存是五笔账：参数、梯度、优化器状态、激活值、缓存与碎片</h3>
 <p class="i-essence">训练时显存里有五类东西。前三类和模型大小成正比，和 batch 无关：参数、梯度、优化器状态。第四类是前向留给反向用的激活值，和 batch 大小、序列长度成正比。第五类是临时缓冲区、分配器的缓存和碎片。</p>
-<div class="i-detail"><figure class="fig"><img src="../assets/figures/memory-budget.svg" alt="前三项跟着模型走，第四项跟着 batch 走" loading="lazy"><figcaption>前三项跟着模型走，第四项跟着 batch 走</figcaption></figure><p><strong class="h">一、参数。</strong> 字节数 = 参数个数 × 每个参数的字节数。1 亿参数的模型用 fp32 是 0.4 GB。</p><p><strong class="h">二、梯度。</strong> 每个参数对应一个梯度，大小和参数相同。</p><p><strong class="h">三、优化器状态。</strong> SGD 加动量是 1 份，Adam 是 2 份（一阶矩和二阶矩），每份和参数一样大。</p><p>这三项加起来，用 fp32 和 Adam 时是参数本身的 4 倍。7.2 讲了混合精度下的算法：每个参数 16 字节。它们和 batch 大小无关。</p><p><strong class="h">四、激活值。</strong> 前向时每一层的输出，凡是反向要用到的，都得留着（2.2 会讲为什么）。它的大小 ≈ batch × 序列长度 × 隐藏维度 × 层数 × 每层保存的张量个数 × 每个数的字节数。对 Transformer，注意力这一项还可能和序列长度的平方有关（4.4）。<mark>这是唯一和 batch 成正比的一项</mark>，在大 batch、长序列时远远超过前三项。</p><p><strong class="h">五、缓存与碎片，以及其他。</strong> 分配器池子里的空闲部分；一些库（cuDNN、cuBLAS）的工作区；CUDA 运行时自身的开销；多卡训练时 NCCL 的缓冲区。</p><p><strong class="h">对着账本想办法。</strong></p><table><thead><tr><th>哪一笔大</th><th>特征</th><th>办法</th></tr></thead><tbody><tr><td>模型状态（前三项）</td><td>batch 减半，显存几乎不变</td><td>多卡分片（7.2 的 ZeRO、FSDP）；更省状态的优化器；低精度</td></tr><tr><td>激活值</td><td>batch 减半，显存明显下降</td><td>减小 batch 并用梯度累积；混合精度；用重算换显存（activation checkpointing）；Flash Attention</td></tr><tr><td>碎片</td><td>reserved 远大于 allocated</td><td>固定张量大小；调分配器（上一节）</td></tr></tbody></table><p><strong class="h">推理为什么省得多。</strong> 推理没有梯度，没有优化器状态，也不需要为反向保留激活值（用 <code>torch.no_grad()</code> 告诉 PyTorch 不必记账）。只剩参数和当前这一层的激活值。所以同一个模型，推理的显存常常只有训练的几分之一。</p><p>这五笔账在后面会一再出现：2.2 解释第四项的来历，7.2 对付前三项，4.4 和 9.1 对付注意力和 KV cache。</p></div>
+<div class="i-detail"><figure class="fig"><img src="../assets/figures/memory-budget.svg" alt="前三项跟着模型走，第四项跟着 batch 走" loading="lazy"><figcaption>前三项跟着模型走，第四项跟着 batch 走</figcaption></figure><p><strong class="h">一、参数。</strong> 字节数 = 参数个数 × 每个参数的字节数。1 亿参数的模型用 fp32 是 0.4 GB。</p><p><strong class="h">二、梯度。</strong> 每个参数对应一个梯度，大小和参数相同。</p><p><strong class="h">三、优化器状态。</strong> SGD 加动量是 1 份，Adam 是 2 份（一阶矩和二阶矩），每份和参数一样大。</p><p>这三项加起来，用 fp32 和 Adam 时是参数本身的 4 倍。7.2 会讲混合精度下的算法：每个参数 16 字节。它们和 batch 大小无关。</p><p><strong class="h">四、激活值。</strong> 前向时每一层的输出，凡是反向要用到的，都得留着（2.2 会讲为什么）。它的大小 ≈ batch × 序列长度 × 隐藏维度 × 层数 × 每层保存的张量个数 × 每个数的字节数。对 Transformer，注意力这一项还可能和序列长度的平方有关（4.4）。<mark>这是唯一和 batch 成正比的一项</mark>，在大 batch、长序列时远远超过前三项。</p><p><strong class="h">五、缓存与碎片，以及其他。</strong> 分配器池子里的空闲部分；一些库（cuDNN、cuBLAS）的工作区；CUDA 运行时自身的开销；多卡训练时 NCCL 的缓冲区。</p><p><strong class="h">对着账本想办法。</strong></p><table><thead><tr><th>哪一笔大</th><th>特征</th><th>办法</th></tr></thead><tbody><tr><td>模型状态（前三项）</td><td>batch 减半，显存几乎不变</td><td>多卡分片（7.2 的 ZeRO、FSDP）；更省状态的优化器；低精度</td></tr><tr><td>激活值</td><td>batch 减半，显存明显下降</td><td>减小 batch 并用梯度累积；混合精度；用重算换显存（activation checkpointing）；Flash Attention</td></tr><tr><td>碎片</td><td>reserved 远大于 allocated</td><td>固定张量大小；调分配器（上一节）</td></tr></tbody></table><p><strong class="h">推理为什么省得多。</strong> 推理没有梯度，没有优化器状态，也不需要为反向保留激活值（用 <code>torch.no_grad()</code> 告诉 PyTorch 不必记账）。只剩参数和当前这一层的激活值。所以同一个模型，推理的显存常常只有训练的几分之一。</p><p>这五笔账在后面会一再出现：2.2 解释第四项的来历，7.2 对付前三项，4.4 和 9.1 对付注意力和 KV cache。</p></div>
 <p class="i-analogy"><b>打个比方</b>像一家工厂的仓库：机器设备占的地方是固定的（模型状态）；在制品占的地方随产量变（激活值）；还有一些过道和周转区（缓存与碎片）。仓库不够用时，得先知道是哪一类占多了。</p>
 <p class="i-impl">所以显存不够时，先分清是哪一笔账：把 batch 减半，占用明显下降，大头是激活值；几乎不变，大头是模型状态。两种情况的解法完全不同。</p>
 <div class="i-builds">承接 <a href="2-1.html#c-p2-1-allocator">PyTorch 自己缓存显存：reserved 是它向驱动要来的，allocated 是张量实际在用的</a><a href="1-2.html#c-1-2-adam">Adam = 动量 + 每个参数各自的步长</a></div>
@@ -106,11 +106,11 @@ print(torch.cuda.max_memory_allocated() / 2**30)   # 这一步的峰值，GiB</p
 </main>
 <footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=6ccc6fe9"></script>
-<script src="../assets/demos.js?v=6ccc6fe9"></script>
-<script src="../assets/code.js?v=6ccc6fe9"></script>
-<script src="../assets/motion.js?v=6ccc6fe9"></script>
-<script src="../assets/theme.js?v=6ccc6fe9"></script>
+<script src="../assets/reading.js?v=d53b9336"></script>
+<script src="../assets/demos.js?v=d53b9336"></script>
+<script src="../assets/code.js?v=d53b9336"></script>
+<script src="../assets/motion.js?v=d53b9336"></script>
+<script src="../assets/theme.js?v=d53b9336"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

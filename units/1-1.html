@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=6ccc6fe9">
+<link rel="stylesheet" href="../assets/site.css?v=d53b9336">
 </head>
 <body>
 <main class="main">
@@ -69,7 +69,7 @@ x = torch.tensor([1.0, 3.0, -2.0])      # 三个位置的输入
 t = torch.tensor([3.0, 4.0, -1.0])
 L = 0.5 * ((w * x - t) ** 2).sum()      # 同一个 w 用了三次
 L.backward()
-print(w.grad)                            # tensor(11.)</pre><p><strong class="h">放到真的模型里。</strong> Transformer 的一个线性层，把 batch 里 B 句话、每句 T 个位置，一共 B × T 个向量排成一个矩阵 X，一次乘上 W。对 W 来说，“另一句话”和“同一句的另一个位置”没有区别，都是又用了一次。它的梯度 dW = Xᵀ dY，正好是这 B × T 处贡献的总和（1.5 的选读把这一步拆开看过）。</p><p><strong class="h">由此而来的几件事。</strong></p><ul><li><em>损失要取平均。</em> 梯度是所有位置贡献的和，序列越长、batch 越大，加出来的数越大。所以语言模型的损失通常对所有 token 取平均，梯度的大小才不随序列长度变。</li><li><em>要等所有贡献到齐。</em> 只有把每一处的贡献都加上，W 的梯度才对。所以 2.2 的引擎要等一个节点的梯度全部送到才往下走；数据并行（7.1）里每张卡只看到 batch 的一部分，各卡的梯度也要加起来。</li><li><em>共享不只是“跨位置”。</em> GPT-2 让输入的词嵌入表和输出层共用一张表（1.5 的选读讲 6N 时提到），这张表处理每个 token 时用了两次：开头查出一行，结尾再整个乘一次。它的梯度同样是两处之和，规则完全一样。</li></ul></div></details>
+print(w.grad)                            # tensor(11.)</pre><p><strong class="h">放到真的模型里。</strong> Transformer 的一个线性层，把 batch 里 B 句话、每句 T 个位置，一共 B × T 个向量排成一个矩阵 X，一次乘上 W。对 W 来说，“另一句话”和“同一句的另一个位置”没有区别，都是又用了一次。它的梯度 dW = Xᵀ dY，正好是这 B × T 处贡献的总和（1.5 的选读会把这一步拆开来看）。</p><p><strong class="h">由此而来的几件事。</strong></p><ul><li><em>损失要取平均。</em> 梯度是所有位置贡献的和，序列越长、batch 越大，加出来的数越大。所以语言模型的损失通常对所有 token 取平均，梯度的大小才不随序列长度变。</li><li><em>要等所有贡献到齐。</em> 只有把每一处的贡献都加上，W 的梯度才对。所以 2.2 的引擎要等一个节点的梯度全部送到才往下走；数据并行（7.1）里每张卡只看到 batch 的一部分，各卡的梯度也要加起来。</li><li><em>共享不只是“跨位置”。</em> GPT-2 让输入的词嵌入表和输出层共用一张表（1.5 讲 6N 的选读里会再遇到它），这张表处理每个 token 时用了两次：开头查出一行，结尾再整个乘一次。它的梯度同样是两处之和，规则完全一样。</li></ul></div></details>
 <p class="i-analogy"><b>打个比方</b>像一个人同时为两个项目工作，他的总贡献是两个项目里贡献的总和。</p>
 <p class="i-impl">所以 PyTorch 的梯度默认是累加的，每一步训练前要 zero_grad()；也正因为可以累加，“梯度累积”才能把几个小批次当成一个大批次来训练。</p>
 <div class="i-builds">承接 <a href="1-1.html#c-1-1-chain-rule">反向传播 = 链式法则 + 记账</a></div>
@@ -86,11 +86,11 @@ print(w.grad)                            # tensor(11.)</pre><p><strong class="h"
 </main>
 <footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=6ccc6fe9"></script>
-<script src="../assets/demos.js?v=6ccc6fe9"></script>
-<script src="../assets/code.js?v=6ccc6fe9"></script>
-<script src="../assets/motion.js?v=6ccc6fe9"></script>
-<script src="../assets/theme.js?v=6ccc6fe9"></script>
+<script src="../assets/reading.js?v=d53b9336"></script>
+<script src="../assets/demos.js?v=d53b9336"></script>
+<script src="../assets/code.js?v=d53b9336"></script>
+<script src="../assets/motion.js?v=d53b9336"></script>
+<script src="../assets/theme.js?v=d53b9336"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=6ccc6fe9">
+<link rel="stylesheet" href="../assets/site.css?v=d53b9336">
 </head>
 <body>
 <main class="main">
@@ -45,7 +45,7 @@
 <li class="i-lead">队列不一定只有一条。</li>
 <li class="icard" id="c-p3-6-streams"><h3><span class="i-num">2</span>stream：一条队列里按顺序做，不同的队列之间可以同时做</h3>
 <p class="i-essence">stream 就是上一节说的队列。同一条 stream 里的任务严格按放入的顺序一个接一个执行；不同 stream 里的任务之间没有先后的约束，GPU 可以让它们同时进行。PyTorch 默认把所有任务都放进同一条 stream。</p>
-<div class="i-detail"><p><strong class="h">同一条 stream：顺序。</strong> 任务按放进去的先后执行，前一个做完才开始下一个。这个保证很重要：2.4 讲过，<code>x = x.to(device, non_blocking=True)</code> 发起异步拷贝后马上调用 <code>model(x)</code>，模型的第一个 kernel 不会读到没拷完的数据，因为它和那次拷贝在同一条 stream 上，排在后面。</p><p><strong class="h">不同的 stream：可以并发。</strong> GPU 有独立的硬件来做不同种类的事：执行 kernel 的计算单元，和负责主机与设备之间传数据的拷贝引擎。把一次拷贝放在 stream A、一个 kernel 放在 stream B，两者可以真正同时进行。Best Practices Guide 里那个经典的例子就是这样：把数据分成几段，每段的“拷贝”和“计算”放进各自的 stream，第 k 段的计算和第 k+1 段的拷贝重叠起来。</p><p>两个 kernel 分别放在两条 stream 上，也可以同时执行，但它们共享同一批 SM。如果一个 kernel 已经把 GPU 占满了，另一个并不能让总吞吐变高，只是两者交错着做。只有当单个 kernel 用不满 GPU 时（很小的 kernel），多条 stream 才能提高利用率。</p><p><strong class="h">stream 之间怎样协调。</strong> 有时 stream B 的某个任务必须等 stream A 的某个任务做完。办法是在 A 上放一个标记（event），让 B 等这个标记。CPU 也可以等一个标记，或者等一整条 stream 清空。</p><p><strong class="h">它在你用过的东西里。</strong></p><ul><li><em>NCCL。</em> 7.1 的源码导读提到：DDP 把 all-reduce 放在单独的一条 stream 上。所以梯度同步的 kernel 可以和反向计算的 kernel 同时在 GPU 上跑，这才有了“通信和计算重叠”。6.2 讲的“通道占用 SM”，就是这两条 stream 在分享计算单元。</li><li><em>FSDP 的预取。</em> 提前发起的 all-gather 也在自己的 stream 上，和当前层的计算并行。</li><li><em>profiler 的时间线。</em> GPU 那一部分会按 stream 分成几行。看到计算的 kernel 在一行、NCCL 的 kernel 在另一行、时间上有重叠，就是上面说的情况。</li></ul><p><strong class="h">在 PyTorch 里自己用。</strong> 可以用 <code>torch.cuda.Stream()</code> 创建一条 stream，用 <code>with torch.cuda.stream(s):</code> 让一段代码里的任务进入它。日常很少需要：<mark>单卡训练是一条顺序的管道，放在一条 stream 上正合适</mark>。需要它的多半是框架和库的作者。要小心的是显存：分配器是按 stream 管理空闲块的，跨 stream 使用同一个张量时要自己保证先后顺序。</p></div>
+<div class="i-detail"><p><strong class="h">同一条 stream：顺序。</strong> 任务按放进去的先后执行，前一个做完才开始下一个。这个保证很重要：2.4 讲过，<code>x = x.to(device, non_blocking=True)</code> 发起异步拷贝后马上调用 <code>model(x)</code>，模型的第一个 kernel 不会读到没拷完的数据，因为它和那次拷贝在同一条 stream 上，排在后面。</p><p><strong class="h">不同的 stream：可以并发。</strong> GPU 有独立的硬件来做不同种类的事：执行 kernel 的计算单元，和负责主机与设备之间传数据的拷贝引擎。把一次拷贝放在 stream A、一个 kernel 放在 stream B，两者可以真正同时进行。Best Practices Guide 里那个经典的例子就是这样：把数据分成几段，每段的“拷贝”和“计算”放进各自的 stream，第 k 段的计算和第 k+1 段的拷贝重叠起来。</p><p>两个 kernel 分别放在两条 stream 上，也可以同时执行，但它们共享同一批 SM。如果一个 kernel 已经把 GPU 占满了，另一个并不能让总吞吐变高，只是两者交错着做。只有当单个 kernel 用不满 GPU 时（很小的 kernel），多条 stream 才能提高利用率。</p><p><strong class="h">stream 之间怎样协调。</strong> 有时 stream B 的某个任务必须等 stream A 的某个任务做完。办法是在 A 上放一个标记（event），让 B 等这个标记。CPU 也可以等一个标记，或者等一整条 stream 清空。</p><p><strong class="h">它在你用过的东西里。</strong></p><ul><li><em>NCCL。</em> 7.1 的源码导读会看到：DDP 把 all-reduce 放在单独的一条 stream 上。所以梯度同步的 kernel 可以和反向计算的 kernel 同时在 GPU 上跑，这才有了“通信和计算重叠”。6.2 讲的“通道占用 SM”，就是这两条 stream 在分享计算单元。</li><li><em>FSDP 的预取。</em> 提前发起的 all-gather 也在自己的 stream 上，和当前层的计算并行。</li><li><em>profiler 的时间线。</em> GPU 那一部分会按 stream 分成几行。看到计算的 kernel 在一行、NCCL 的 kernel 在另一行、时间上有重叠，就是上面说的情况。</li></ul><p><strong class="h">在 PyTorch 里自己用。</strong> 可以用 <code>torch.cuda.Stream()</code> 创建一条 stream，用 <code>with torch.cuda.stream(s):</code> 让一段代码里的任务进入它。日常很少需要：<mark>单卡训练是一条顺序的管道，放在一条 stream 上正合适</mark>。需要它的多半是框架和库的作者。要小心的是显存：分配器是按 stream 管理空闲块的，跨 stream 使用同一个张量时要自己保证先后顺序。</p></div>
 <p class="i-analogy"><b>打个比方</b>像超市的收银通道：同一条通道里的人按顺序结账；开了第二条通道，两条可以同时结。但收银员（GPU 的硬件资源）总数没变，两条通道是在分享他们。</p>
 <p class="i-impl">所以默认情况下 GPU 上的任务是一个接一个的，不需要你操心顺序。想让两件事真正重叠（拷贝和计算、通信和计算），就要把它们放进不同的 stream；NCCL 和 PyTorch 的一些内部机制正是这样做的。</p>
 <div class="i-builds">承接 <a href="3-6.html#c-p3-6-queue">CPU 和 GPU 之间隔着一条队列：发出任务不等于任务做完</a><a href="2-4.html#c-p2-4-overlap">pin_memory 加 non_blocking：让“拷上 GPU”和计算重叠</a></div>
@@ -61,7 +61,7 @@
     running += loss.item()          # 每一步都同步</pre><p>改法：不取数值，只在 GPU 上累加，隔若干步再取一次。</p><pre>    running += loss.detach()        # 仍在 GPU 上，不同步
     if step % 100 == 0:
         print(running.item() / 100) # 每 100 步同步一次
-        running.zero_()</pre><p>（<code>detach</code> 是必需的，否则会像 2.2 讲的那样把每一步的计算图都留住。）</p><p><strong class="h">其他常见来源。</strong> 调试时留下的 <code>print</code>；每一步都把指标拷回 CPU 算准确率；为了“保险”到处调用的 <code>torch.cuda.synchronize()</code>；用张量的值做 Python 的控制流（这同时也是 2.5 里图断点的来源，两件事的根源相同）。</p><p><strong class="h">怎么发现。</strong> 在 profiler 的结果里找 <code>aten::item</code>、<code>aten::_local_scalar_dense</code>、从设备到主机的 <code>Memcpy</code>。它们的 CPU 时间特别长，不是因为它们自己慢，而是 CPU 在这里等前面所有的 GPU 任务。所以也要小心误判：<mark>一个同步点会把它之前所有异步任务的时间都“算”在自己头上</mark>。</p><p><strong class="h">多卡时同步点更贵。</strong> 7.1 的排查里提到过：一个进程因为同步点慢了一拍，其余的进程会在下一次集合通信处等它。</p></div>
+        running.zero_()</pre><p>（<code>detach</code> 是必需的，否则会像 2.2 讲的那样把每一步的计算图都留住。）</p><p><strong class="h">其他常见来源。</strong> 调试时留下的 <code>print</code>；每一步都把指标拷回 CPU 算准确率；为了“保险”到处调用的 <code>torch.cuda.synchronize()</code>；用张量的值做 Python 的控制流（这同时也是 2.5 里图断点的来源，两件事的根源相同）。</p><p><strong class="h">怎么发现。</strong> 在 profiler 的结果里找 <code>aten::item</code>、<code>aten::_local_scalar_dense</code>、从设备到主机的 <code>Memcpy</code>。它们的 CPU 时间特别长，不是因为它们自己慢，而是 CPU 在这里等前面所有的 GPU 任务。所以也要小心误判：<mark>一个同步点会把它之前所有异步任务的时间都“算”在自己头上</mark>。</p><p><strong class="h">多卡时同步点更贵。</strong> 7.1 的排查里会讲到：一个进程因为同步点慢了一拍，其余的进程会在下一次集合通信处等它。</p></div>
 <p class="i-analogy"><b>打个比方</b>像服务员一直在下单，突然有一桌问“我们的菜做到哪了”。他只能站在出菜口等厨师把前面的单子都做完，才能回答，这期间不能接新单。</p>
 <p class="i-impl">所以同步点打断了 CPU 和 GPU 的重叠。训练循环里每一步都有一个同步点，异步的好处就丢了一部分。它们往往藏在记日志、调试用的代码里。</p>
 <div class="i-builds">承接 <a href="3-6.html#c-p3-6-streams">stream：一条队列里按顺序做，不同的队列之间可以同时做</a><a href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a><a href="2-2.html#c-p2-2-modes">不记账、剪断、和改了被记下的东西：no_grad、detach 与原地操作</a></div>
@@ -98,11 +98,11 @@
 </main>
 <footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=6ccc6fe9"></script>
-<script src="../assets/demos.js?v=6ccc6fe9"></script>
-<script src="../assets/code.js?v=6ccc6fe9"></script>
-<script src="../assets/motion.js?v=6ccc6fe9"></script>
-<script src="../assets/theme.js?v=6ccc6fe9"></script>
+<script src="../assets/reading.js?v=d53b9336"></script>
+<script src="../assets/demos.js?v=d53b9336"></script>
+<script src="../assets/code.js?v=d53b9336"></script>
+<script src="../assets/motion.js?v=d53b9336"></script>
+<script src="../assets/theme.js?v=d53b9336"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

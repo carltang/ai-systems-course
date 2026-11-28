@@ -4,9 +4,9 @@
 
 ## 1.15（2026-11-28）
 
-1.2“损失函数来自最大似然”那张卡的要点重写：先分清模型的权重和模型输出的分布，再说损失怎么来；加上选读，把交叉熵和均方误差的推导用数字各算一遍。
+1.2“损失函数来自最大似然”那张卡：要点重写，先分清模型的权重和模型输出的分布，再说损失怎么来；正文补上从高斯分布推出均方误差的四步推导，配一张图；加上选读，用数字把交叉熵和均方误差各核对一遍。另外改正了二十来处引用：后面才讲的内容写成了“讲过”，前面讲过的写成了“会讲”。
 
-In 1.2, the key point of the card "the loss function comes from maximum likelihood" is rewritten to tell the model's weights apart from the distribution it outputs before saying where the loss comes from; a further reading works the derivations of cross-entropy and mean squared error through with numbers.
+In 1.2, the card "the loss function comes from maximum likelihood": its key point is rewritten to tell the model's weights apart from the distribution it outputs before saying where the loss comes from; the lesson now derives mean squared error from the Gaussian in four steps, with a drawing; and a further reading checks cross-entropy and mean squared error with numbers. About twenty cross-references corrected that spoke of later units as if already read, or of earlier ones as if still to come.
 
 ## 1.14（2026-11-28）
 

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=6ccc6fe9">
+<link rel="stylesheet" href="../assets/site.css?v=d53b9336">
 </head>
 <body>
 <main class="main">
@@ -54,7 +54,7 @@
 <li class="i-lead">六站清楚了，DataLoader 的那些参数就各有了位置。</li>
 <li class="icard" id="c-p2-4-knobs"><h3><span class="i-num">3</span>每个参数调的是管道的哪一站</h3>
 <p class="i-essence">num_workers 决定有多少进程并行地取样本和拼 batch；prefetch_factor 决定每个进程提前做几个；persistent_workers 决定每轮结束后进程是否保留；pin_memory 决定是否多一步锁页；batch_size 同时影响每一站的工作量。</p>
-<div class="i-detail"><p><strong class="h"><code>num_workers</code>：第二、三站的并行度。</strong> 这是最重要的一个。</p><ul><li>太少：CPU 没用满，取样本的速度跟不上 GPU。</li><li>合适：供给速度刚好超过 GPU 的消耗速度。</li><li>太多：超过了可用的 CPU 核数，进程之间互相抢；每个进程都占内存（各有一份 Python 解释器和导入的库，数据集对象也可能被复制）；如果瓶颈其实在存储的读取速度上，再多的进程也只是一起等磁盘。</li></ul><p>多卡训练时要特别小心：每个训练进程都有自己的一组 worker。8 张卡、每个进程 16 个 worker，就是 128 个进程在抢 CPU，还要加上 0.3、6.2 讲过的那些需要 CPU 的线程（锁页线程、NCCL 的代理线程）。<mark>可用的核数要按“总核数 ÷ 卡数”来算</mark>。</p><p><strong class="h"><code>prefetch_factor</code>：第二到第四站的缓冲深度。</strong> 每个 worker 提前准备几个 batch。它不提高供给的平均速度，作用是吸收波动：偶尔有个 batch 准备得慢，缓冲里的存货可以顶上。调大它的代价是内存：缓冲里的 batch 数 = worker 数 × 这个值。</p><p><strong class="h"><code>persistent_workers</code>：每轮开头的那段等待。</strong> 默认情况下，每一轮（epoch）结束时 worker 进程全部退出，下一轮开始时重新创建。创建进程、重新导入库、重新打开数据集都要时间，数据集小、轮数多时这段开销很可观。设为 True，进程一直活着。</p><p><strong class="h"><code>pin_memory</code>：第五站。</strong> 多花一点 CPU 时间做锁页，换来第六站更快、并且可以异步（下一节）。在 GPU 上训练时一般都应该打开。</p><p><strong class="h"><code>batch_size</code>：影响每一站。</strong> batch 越大，每个 batch 要取的样本越多（第二站更慢），但 GPU 每步处理的也更多。数据管线关心的是“每秒多少个样本”，这个数和 batch 大小关系不大。</p><p><strong class="h"><code>drop_last</code>。</strong> 丢掉最后一个不满的 batch。和速度的关系在于：大小不同的 batch 会让某些按固定形状优化过的路径（编译过的模型、2.1 的显存分配模式）多折腾一次。</p><p><strong class="h">一个经验性的起点。</strong> <code>num_workers</code> 从“每张卡可用的 CPU 核数”的一半左右开始试，打开 <code>pin_memory</code> 和 <code>persistent_workers</code>，其余保持默认。然后按下面“排查”里的办法实测，而不是靠猜。</p></div>
+<div class="i-detail"><p><strong class="h"><code>num_workers</code>：第二、三站的并行度。</strong> 这是最重要的一个。</p><ul><li>太少：CPU 没用满，取样本的速度跟不上 GPU。</li><li>合适：供给速度刚好超过 GPU 的消耗速度。</li><li>太多：超过了可用的 CPU 核数，进程之间互相抢；每个进程都占内存（各有一份 Python 解释器和导入的库，数据集对象也可能被复制）；如果瓶颈其实在存储的读取速度上，再多的进程也只是一起等磁盘。</li></ul><p>多卡训练时要特别小心：每个训练进程都有自己的一组 worker。8 张卡、每个进程 16 个 worker，就是 128 个进程在抢 CPU，还要加上那些需要 CPU 的线程：0.3 讲过的锁页线程，6.2 会讲到的 NCCL 代理线程。<mark>可用的核数要按“总核数 ÷ 卡数”来算</mark>。</p><p><strong class="h"><code>prefetch_factor</code>：第二到第四站的缓冲深度。</strong> 每个 worker 提前准备几个 batch。它不提高供给的平均速度，作用是吸收波动：偶尔有个 batch 准备得慢，缓冲里的存货可以顶上。调大它的代价是内存：缓冲里的 batch 数 = worker 数 × 这个值。</p><p><strong class="h"><code>persistent_workers</code>：每轮开头的那段等待。</strong> 默认情况下，每一轮（epoch）结束时 worker 进程全部退出，下一轮开始时重新创建。创建进程、重新导入库、重新打开数据集都要时间，数据集小、轮数多时这段开销很可观。设为 True，进程一直活着。</p><p><strong class="h"><code>pin_memory</code>：第五站。</strong> 多花一点 CPU 时间做锁页，换来第六站更快、并且可以异步（下一节）。在 GPU 上训练时一般都应该打开。</p><p><strong class="h"><code>batch_size</code>：影响每一站。</strong> batch 越大，每个 batch 要取的样本越多（第二站更慢），但 GPU 每步处理的也更多。数据管线关心的是“每秒多少个样本”，这个数和 batch 大小关系不大。</p><p><strong class="h"><code>drop_last</code>。</strong> 丢掉最后一个不满的 batch。和速度的关系在于：大小不同的 batch 会让某些按固定形状优化过的路径（编译过的模型、2.1 的显存分配模式）多折腾一次。</p><p><strong class="h">一个经验性的起点。</strong> <code>num_workers</code> 从“每张卡可用的 CPU 核数”的一半左右开始试，打开 <code>pin_memory</code> 和 <code>persistent_workers</code>，其余保持默认。然后按下面“排查”里的办法实测，而不是靠猜。</p></div>
 <p class="i-analogy"><b>打个比方</b>像调一条生产线：加工位（num_workers）、加大每个工位前的缓冲（prefetch_factor）、下班后不遣散工人（persistent_workers）、增加一道预处理（pin_memory）。每个旋钮只对它那一站起作用。</p>
 <p class="i-impl">所以调参之前先知道瓶颈在哪一站。worker 已经够了还继续加，不但没用，还会因为进程之间抢 CPU 和内存而变慢。</p>
 <div class="i-builds">承接 <a href="2-4.html#c-p2-4-anatomy">一个 batch 的诞生：采样、取样本、拼 batch、锁页、上 GPU</a></div>
@@ -101,11 +101,11 @@ print(n / (time.perf_counter() - t0), "样本/秒")</pre><p>这个数要明显�
 </main>
 <footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=6ccc6fe9"></script>
-<script src="../assets/demos.js?v=6ccc6fe9"></script>
-<script src="../assets/code.js?v=6ccc6fe9"></script>
-<script src="../assets/motion.js?v=6ccc6fe9"></script>
-<script src="../assets/theme.js?v=6ccc6fe9"></script>
+<script src="../assets/reading.js?v=d53b9336"></script>
+<script src="../assets/demos.js?v=d53b9336"></script>
+<script src="../assets/code.js?v=d53b9336"></script>
+<script src="../assets/motion.js?v=d53b9336"></script>
+<script src="../assets/theme.js?v=d53b9336"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

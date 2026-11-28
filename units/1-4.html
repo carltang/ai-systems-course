@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=6ccc6fe9">
+<link rel="stylesheet" href="../assets/site.css?v=d53b9336">
 </head>
 <body>
 <main class="main">
@@ -44,7 +44,7 @@
 <li class="i-lead">用注意力做语言模型时，有一条必须遵守的限制。</li>
 <li class="icard" id="c-1-3-causal"><h3><span class="i-num">2</span>因果掩码：训练时整段并行，生成时一词一词</h3>
 <p class="i-essence">解码器预测下一个词时，不能偷看后面的词。做法是把注意力里“未来位置”的分数设为负无穷，softmax 之后权重就是 0。这样一段文本里每个位置的预测可以同时计算。</p>
-<div class="i-detail"><p><strong class="h">语言模型的任务。</strong> 给定前面的词，预测下一个词。训练数据是大量的文本：对文本里的每一个位置，前面的内容是输入，这个位置实际的词是答案。</p><p><strong class="h">限制。</strong> 预测第 t 个词时，模型不能用到第 t 个及以后的词，否则就是看着答案答题。但注意力让每个位置能看到所有位置，包括后面的。</p><p><strong class="h">掩码。</strong> 在做 softmax 之前，把分数矩阵里“后面的位置”对应的分数改成负无穷。softmax 之后，这些位置的权重是 0，等于不存在。第 t 个位置于是只从第 1 到第 t 个位置取信息。分数矩阵是 N×N 的，被遮住的是它的上三角那一半。</p><figure class="fig"><img src="../assets/figures/causal-mask.svg" alt="被遮住的是分数矩阵的上三角" loading="lazy"><figcaption>被遮住的是分数矩阵的上三角</figcaption></figure><p><strong class="h">训练：一次算完所有位置。</strong> 把一整段 N 个词的文本送进模型。有了掩码，第 t 个位置的输出只依赖前 t 个词，所以它可以合法地用来预测第 t+1 个词。N 个位置的输出同时算出来，就同时得到了 N 个预测、N 个损失。一段文本相当于 N 个训练样本，而计算是一次完成的，全是大矩阵运算。这种做法叫 teacher forcing：每个位置看到的“前文”都是真实的文本。</p><p><strong class="h">生成：一次一个。</strong> 生成时没有现成的文本。要先算出第一个词，把它接到输入后面，才能算第二个词，依此类推。第 t+1 步的输入依赖第 t 步的输出，这个依赖关系无法并行。</p><p><strong class="h">同一个模型，两种完全不同的计算。</strong></p><table><thead><tr><th></th><th>训练</th><th>生成</th></tr></thead><tbody><tr><td>一次处理</td><td>整段的所有位置</td><td>一个新位置</td></tr><tr><td>主要运算</td><td>大矩阵 × 大矩阵</td><td>大矩阵 × 向量</td></tr><tr><td>瓶颈</td><td>算力（及其余算子的带宽）</td><td>显存带宽</td></tr><tr><td>每步之间</td><td>无依赖，可以大 batch</td><td>有依赖，必须串行</td></tr></tbody></table><p>4.1 讲了为什么“矩阵乘向量”是带宽受限的，并由此估算出单用户生成速度的上限。同样是因为掩码保证了“前面位置的结果不受后面影响”，生成时才能把前面位置的 K、V 缓存起来反复用（4.1 的 KV cache）。</p><p>所以<mark>这一条小小的掩码，是训练系统和推理系统走上两条不同道路的分岔点</mark>。第 9 部分讲的全是它的后果。</p></div>
+<div class="i-detail"><p><strong class="h">语言模型的任务。</strong> 给定前面的词，预测下一个词。训练数据是大量的文本：对文本里的每一个位置，前面的内容是输入，这个位置实际的词是答案。</p><p><strong class="h">限制。</strong> 预测第 t 个词时，模型不能用到第 t 个及以后的词，否则就是看着答案答题。但注意力让每个位置能看到所有位置，包括后面的。</p><p><strong class="h">掩码。</strong> 在做 softmax 之前，把分数矩阵里“后面的位置”对应的分数改成负无穷。softmax 之后，这些位置的权重是 0，等于不存在。第 t 个位置于是只从第 1 到第 t 个位置取信息。分数矩阵是 N×N 的，被遮住的是它的上三角那一半。</p><figure class="fig"><img src="../assets/figures/causal-mask.svg" alt="被遮住的是分数矩阵的上三角" loading="lazy"><figcaption>被遮住的是分数矩阵的上三角</figcaption></figure><p><strong class="h">训练：一次算完所有位置。</strong> 把一整段 N 个词的文本送进模型。有了掩码，第 t 个位置的输出只依赖前 t 个词，所以它可以合法地用来预测第 t+1 个词。N 个位置的输出同时算出来，就同时得到了 N 个预测、N 个损失。一段文本相当于 N 个训练样本，而计算是一次完成的，全是大矩阵运算。这种做法叫 teacher forcing：每个位置看到的“前文”都是真实的文本。</p><p><strong class="h">生成：一次一个。</strong> 生成时没有现成的文本。要先算出第一个词，把它接到输入后面，才能算第二个词，依此类推。第 t+1 步的输入依赖第 t 步的输出，这个依赖关系无法并行。</p><p><strong class="h">同一个模型，两种完全不同的计算。</strong></p><table><thead><tr><th></th><th>训练</th><th>生成</th></tr></thead><tbody><tr><td>一次处理</td><td>整段的所有位置</td><td>一个新位置</td></tr><tr><td>主要运算</td><td>大矩阵 × 大矩阵</td><td>大矩阵 × 向量</td></tr><tr><td>瓶颈</td><td>算力（及其余算子的带宽）</td><td>显存带宽</td></tr><tr><td>每步之间</td><td>无依赖，可以大 batch</td><td>有依赖，必须串行</td></tr></tbody></table><p>为什么“矩阵乘向量”是带宽受限的，并由此估算单用户生成速度的上限，4.1 会讲。同样是因为掩码保证了“前面位置的结果不受后面影响”，生成时才能把前面位置的 K、V 缓存起来反复用（4.1 的 KV cache）。</p><p>所以<mark>这一条小小的掩码，是训练系统和推理系统走上两条不同道路的分岔点</mark>。第 9 部分讲的全是它的后果。</p></div>
 <p class="i-analogy"><b>打个比方</b>像做填空题时用纸盖住后面的答案：整张卷子可以同时做，但每道题只能看它前面的内容。</p>
 <p class="i-impl">所以训练能把一整段文本一次算完，高度并行；生成却必须一个 token 接一个 token 地来。推理（9.1）的瓶颈因此和训练完全不同。</p>
 <div class="i-builds">承接 <a href="1-4.html#c-1-3-attention">注意力是一次“软查表”</a></div>
@@ -63,7 +63,7 @@
 <li class="i-lead">最后一个部件：一个位置同时需要关注好几种不同的关系。</li>
 <li class="icard" id="c-1-3-multihead"><h3><span class="i-num">4</span>多头注意力：同时用几种不同的方式去“看”</h3>
 <p class="i-essence">把表示的维度分成几份，每份独立做一次注意力，最后拼起来。每个头有自己的 Q、K、V 变换，可以关注不同类型的关系。</p>
-<div class="i-detail"><p><strong class="h">为什么一组不够。</strong> 一次注意力，每个位置得到的是其他位置的一种加权平均。但一个词和上下文的关系有很多种：它的主语是谁、它修饰的是什么、它指代的是哪个词。一组权重只能表达一种“关注方式”，把几种关系搅在一起会互相冲淡。</p><p><strong class="h">做法。</strong> 把表示的维度分成 H 份。设隐藏维度是 768，分成 12 个头，每个头 64 维。每个头有自己的 Q、K、V 变换，在自己的 64 维里独立地做一次完整的注意力，得到一个 64 维的输出。最后把 12 个输出拼接回 768 维，再过一个线性层混合。</p><p>每个头可以学会关注不同的东西。研究者观察训练好的模型，确实能看到有的头关注相邻的词，有的关注句法上相关的词，等等。</p><p><strong class="h">为什么计算量几乎不变。</strong> 一个头的注意力，运算量和它的维度成正比。12 个 64 维的头，和 1 个 768 维的头，总运算量是一样的。多出来的只是 N×N 的分数矩阵从 1 个变成了 12 个：每个头都有自己的一份。</p><p><strong class="h">实现上：多一个维度。</strong> 代码里并不是循环 12 次。张量的形状从（batch, 位置, 768）变成（batch, 头, 位置, 64），把“头”当成和 batch 一样的并行维度。一次矩阵运算同时算完所有 batch、所有头。这是 GPU 上的常见手法：<mark>凡是互相独立的重复计算，都可以叠成张量的一个维度一起算</mark>。</p><p><strong class="h">头这个维度在后面的用处。</strong></p><ul><li>张量并行（7.3）：各个头的计算互相独立，所以可以把不同的头分给不同的卡。</li><li>Flash Attention（4.4）：论文里的 d 指的是每个头的维度（比如 64），它很小，这是“一块 Q、K、V 能放进片上存储”的前提。</li><li>KV cache（4.1、9.1）：每个头都要缓存自己的 K 和 V。让几个头共用一组 K、V 可以成倍地缩小缓存，这是 9.1 提到的 GQA。</li><li>维度凑整（1.5）：每个头的维度取 64 这样的数，不是巧合。</li></ul><p>到这里，一个 Transformer 层的全部部件都齐了：多头注意力、MLP、两处残差连接、两处归一化。4.1 会把它们逐个拆成 GPU 上的算子。</p></div>
+<div class="i-detail"><p><strong class="h">为什么一组不够。</strong> 一次注意力，每个位置得到的是其他位置的一种加权平均。但一个词和上下文的关系有很多种：它的主语是谁、它修饰的是什么、它指代的是哪个词。一组权重只能表达一种“关注方式”，把几种关系搅在一起会互相冲淡。</p><p><strong class="h">做法。</strong> 把表示的维度分成 H 份。设隐藏维度是 768，分成 12 个头，每个头 64 维。每个头有自己的 Q、K、V 变换，在自己的 64 维里独立地做一次完整的注意力，得到一个 64 维的输出。最后把 12 个输出拼接回 768 维，再过一个线性层混合。</p><p>每个头可以学会关注不同的东西。研究者观察训练好的模型，确实能看到有的头关注相邻的词，有的关注句法上相关的词，等等。</p><p><strong class="h">为什么计算量几乎不变。</strong> 一个头的注意力，运算量和它的维度成正比。12 个 64 维的头，和 1 个 768 维的头，总运算量是一样的。多出来的只是 N×N 的分数矩阵从 1 个变成了 12 个：每个头都有自己的一份。</p><p><strong class="h">实现上：多一个维度。</strong> 代码里并不是循环 12 次。张量的形状从（batch, 位置, 768）变成（batch, 头, 位置, 64），把“头”当成和 batch 一样的并行维度。一次矩阵运算同时算完所有 batch、所有头。这是 GPU 上的常见手法：<mark>凡是互相独立的重复计算，都可以叠成张量的一个维度一起算</mark>。</p><p><strong class="h">头这个维度在后面的用处。</strong></p><ul><li>张量并行（7.3）：各个头的计算互相独立，所以可以把不同的头分给不同的卡。</li><li>Flash Attention（4.4）：论文里的 d 指的是每个头的维度（比如 64），它很小，这是“一块 Q、K、V 能放进片上存储”的前提。</li><li>KV cache（4.1、9.1）：每个头都要缓存自己的 K 和 V。让几个头共用一组 K、V 可以成倍地缩小缓存，这就是 9.1 会讲到的 GQA。</li><li>维度凑整（1.5）：每个头的维度取 64 这样的数，不是巧合。</li></ul><p>到这里，一个 Transformer 层的全部部件都齐了：多头注意力、MLP、两处残差连接、两处归一化。4.1 会把它们逐个拆成 GPU 上的算子。</p></div>
 <p class="i-analogy"><b>打个比方</b>像几位编辑同时读同一篇稿子：有人盯语法，有人看指代关系，有人看语气。</p>
 <p class="i-impl">所以多头几乎不增加计算量（每个头的维度变小了），却能同时捕捉多种关系；实现上，多头就是多了一个可以并行的维度，正适合 GPU。</p>
 <div class="i-builds">承接 <a href="1-4.html#c-1-3-attention">注意力是一次“软查表”</a></div>
@@ -80,11 +80,11 @@
 </main>
 <footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=6ccc6fe9"></script>
-<script src="../assets/demos.js?v=6ccc6fe9"></script>
-<script src="../assets/code.js?v=6ccc6fe9"></script>
-<script src="../assets/motion.js?v=6ccc6fe9"></script>
-<script src="../assets/theme.js?v=6ccc6fe9"></script>
+<script src="../assets/reading.js?v=d53b9336"></script>
+<script src="../assets/demos.js?v=d53b9336"></script>
+<script src="../assets/code.js?v=d53b9336"></script>
+<script src="../assets/motion.js?v=d53b9336"></script>
+<script src="../assets/theme.js?v=d53b9336"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
