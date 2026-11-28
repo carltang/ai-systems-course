@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=d53b9336">
+<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
 </head>
 <body>
 <main class="main">
@@ -54,7 +54,19 @@
 <li class="i-lead">一层注意力加一层 MLP 是一个 Transformer 层。要把几十上百个这样的层叠起来还能训练，需要另外两样东西。</li>
 <li class="icard" id="c-1-3-residual"><h3><span class="i-num">3</span>残差连接：给信号和梯度修一条直通车道</h3>
 <p class="i-essence">每个模块的输出是“输入 + 这个模块算出来的修正量”。即使某一层学得不好，信号和梯度也能沿着这条直通的路传下去；LayerNorm 再把每一层的数值范围拉回稳定的区间。</p>
-<div class="i-detail"><p><strong class="h">没有残差连接时。</strong> 每一层的输出完全取代输入：x → f(x)。信号要到达最后一层，必须依次穿过每一层的变换；梯度要回到第一层，也必须逐层乘回来。1.2 讲过这会怎样：每层乘一个不是 1 的倍数，几十层之后不是消失就是爆炸。</p><p><strong class="h">残差连接。</strong> 把每一层改成：x → x + f(x)。输入原样保留，<mark>这一层只负责算出一个“修正量”加上去</mark>。</p><figure class="fig"><img src="../assets/figures/residual.svg" alt="输入走两条路：一条经过模块，一条直通" loading="lazy"><figcaption>输入走两条路：一条经过模块，一条直通</figcaption></figure><p><strong class="h">对前向。</strong> 最后一层的输出 = 最初的输入 + 第 1 层的修正 + 第 2 层的修正 + …。每一层的贡献都直接到达输出，不需要穿过后面的层。一个层即使什么都没学会（f 输出接近零），也只是没有贡献，不会破坏已有的信息。</p><p><strong class="h">对反向。</strong> 1.1 讲过：一个值走了两条路，梯度是两路之和。x 既直接到输出，又经过 f。所以回传到 x 的梯度 = 直接传回来的那一份（原封不动）+ 经过 f 的那一份。第一份不经过任何乘法。于是从损失到任何一层，都有一条“直通”的路，梯度沿着它回传时不会被逐层缩小。</p><p><strong class="h">换个角度看每一层在学什么。</strong> 不用残差连接时，每一层要学“完整的新表示”；用了之后，每一层只需要学“在现有表示上改一点什么”。后者容易得多，初始时什么都不改也是一个不错的起点。</p><p><strong class="h">归一化层。</strong> 残差连接把很多层的输出加在一起，层数多了，数值的大小会逐渐漂移。LayerNorm 对每个位置的表示做一次标准化：减去均值，除以标准差，再乘、加两个可学习的参数。它保证送进每个模块的数值都在一个稳定的范围里。现在的 Transformer 通常把它放在每个模块的输入处（先归一化，再做注意力或 MLP，再和原输入相加）。</p><p>（卷积网络常用的是批归一化，它的统计量依赖整个 batch；LayerNorm 只依赖单个样本，更适合序列模型，分布式训练时也不需要在卡之间同步统计量。）</p><p><strong class="h">从系统的角度看这两样。</strong></p><ul><li>残差相加和 LayerNorm 都是逐元素或带归约的小运算，几乎不做计算，却要把整个张量读写一遍。它们是 4.1 那张表里“带宽受限”的主要成员，也是 4.2 的融合最直接的受益者。</li><li>残差连接让每一层的输入都要保留到相加的时候，激活值的显存因此不能提前释放（2.1 的第四笔账）。</li></ul><p>所以 Transformer 之所以“深得起来”，是这两个设计的功劳；它在 GPU 上“哪里慢”，也和这两个设计直接相关。</p></div>
+<div class="i-detail"><p><strong class="h">没有残差连接时。</strong> 每一层的输出完全取代输入：x → f(x)。信号要到达最后一层，必须依次穿过每一层的变换；梯度要回到第一层，也必须逐层乘回来。1.2 讲过这会怎样：每层乘一个不是 1 的倍数，几十层之后不是消失就是爆炸。</p><p><strong class="h">残差连接。</strong> 把每一层改成：x → x + f(x)。输入原样保留，<mark>这一层只负责算出一个“修正量”加上去</mark>。</p><figure class="fig"><img src="../assets/figures/residual.svg" alt="输入走两条路：一条经过模块，一条直通" loading="lazy"><figcaption>输入走两条路：一条经过模块，一条直通</figcaption></figure><p><strong class="h">对前向。</strong> 最后一层的输出 = 最初的输入 + 第 1 层的修正 + 第 2 层的修正 + …。每一层的贡献都直接到达输出，不需要穿过后面的层。一个层即使什么都没学会（f 输出接近零），也只是没有贡献，不会破坏已有的信息。</p><p><strong class="h">对反向。</strong> 1.1 讲过：一个值走了两条路，梯度是两路之和。x 既直接到输出，又经过 f。所以回传到 x 的梯度 = 直接传回来的那一份（原封不动）+ 经过 f 的那一份。第一份不经过任何乘法。于是从损失到任何一层，都有一条“直通”的路，梯度沿着它回传时不会被逐层缩小。不过直通的路只保证梯度不会被逐层乘没，不管数值会不会越加越大：每一层的修正量都加在主路上，层数多了，主路上的数值也跟着涨。这要靠下面的归一化，以及把每一支的初始输出调小，选读里量了一下。</p><p><strong class="h">换个角度看每一层在学什么。</strong> 不用残差连接时，每一层要学“完整的新表示”；用了之后，每一层只需要学“在现有表示上改一点什么”。后者容易得多，初始时什么都不改也是一个不错的起点。</p><p><strong class="h">归一化层。</strong> 残差连接把很多层的输出加在一起，层数多了，数值的大小会逐渐漂移。LayerNorm 对每个位置的表示做一次标准化：减去均值，除以标准差，再乘、加两个可学习的参数。它保证送进每个模块的数值都在一个稳定的范围里。现在的 Transformer 通常把它放在每个模块的输入处（先归一化，再做注意力或 MLP，再和原输入相加）。</p><p>（卷积网络常用的是批归一化，它的统计量依赖整个 batch；LayerNorm 只依赖单个样本，更适合序列模型，分布式训练时也不需要在卡之间同步统计量。）</p><p><strong class="h">从系统的角度看这两样。</strong></p><ul><li>残差相加和 LayerNorm 都是逐元素或带归约的小运算，几乎不做计算，却要把整个张量读写一遍。它们是 4.1 那张表里“带宽受限”的主要成员，也是 4.2 的融合最直接的受益者。</li><li>残差连接让每一层的输入都要保留到相加的时候，激活值的显存因此不能提前释放（2.1 的第四笔账）。</li></ul><p>所以 Transformer 之所以“深得起来”，是这两个设计的功劳；它在 GPU 上“哪里慢”，也和这两个设计直接相关。</p></div>
+<details class="i-more"><summary>选读：残差连接和归一化，各自挡住了什么</summary><div class="i-detail"><p><strong class="h">残差：把连乘变成连加。</strong> 没有残差时，梯度从第 L 层回到第 1 层，要依次乘上每一层的倍数 a₁ × a₂ × … × a_L；这些倍数只要普遍小于 1，乘积就趋向 0（1.2 的选读量过）。有了残差，x → x + f(x)，每一层的倍数变成 1 + aₗ（直通的 1，加上经过模块的 aₗ），乘积是 (1 + a₁)(1 + a₂)…(1 + a_L)。把它展开，第一项永远是 1：不管各层的 aₗ 多小，从损失到第 1 层，总有一份梯度原封不动地传回来。所以残差连接挡住的是消失。</p><p><strong class="h">但连加会越加越大。</strong> 前向时，主路上的值是最初的输入加上每一层的修正量。如果每一层的修正量和它的输入差不多大，每过一层，方差大约翻一倍（新加上的一份和原来一样大），50 层就是 2⁵⁰。残差本身管不住这个，要靠下面两样：</p><ul><li><em>把每一支的初始输出调小。</em> GPT-2 把每个残差分支最后那个线性层的初始权重再乘 1/√N，N 是残差分支的个数（每层有注意力和 MLP 两支，N = 2 × 层数）。这样 N 份修正量加起来，方差只会增加到原来的两三倍，而不是翻 N 次倍。</li><li><em>归一化（pre-LN）。</em> 每一支先对输入做 LayerNorm，再进模块。模块看到的永远是标准大小的输入，每一层只加上大致固定的一份，方差随层数线性增长，而不是翻倍。</li></ul><p><strong class="h">量一量。</strong> 50 块、每块宽 256，主路上的值走完 50 块之后有多大，传回第 1 块的梯度有多大（从顶上传回的梯度大小为 1）：</p><table><thead><tr><th>设置</th><th>最后的输出</th><th>传回第 1 块的梯度</th></tr></thead><tbody><tr><td>普通残差，分支和主路一样大</td><td>3 × 10⁷</td><td>3 × 10⁷</td></tr><tr><td>残差，分支的初始输出 × 1/√L</td><td>1.7</td><td>1.6</td></tr><tr><td>pre-LN 残差</td><td>7.2</td><td>7.3</td></tr></tbody></table><p>pre-LN 那一行：方差从 1 起，每层加 1，50 层后是 51，标准差 √51 ≈ 7.1，和量到的一致。对照 1.2 选读里没有残差的网络：权重稍微取错，传回第 1 层的梯度就是 10⁻⁸ 或 10⁴ 这种量级，这里都在个位数。</p><pre>import torch
+torch.manual_seed(0)
+n, L = 256, 50
+def block(x, scale, pre_ln):
+    h = torch.nn.functional.layer_norm(x, (n,)) if pre_ln else x
+    h = torch.relu(h @ (torch.randn(n, n) * (2 / n) ** 0.5))         # He 初始化
+    return x + h @ (torch.randn(n, n) * scale * (1 / n) ** 0.5)       # 残差：主路 + 这一支的修正量
+for name, scale, pre_ln in (('普通残差', 1.0, False), ('分支 × 1/√L', L ** -0.5, False), ('pre-LN', 1.0, True)):
+    x = torch.randn(512, n)
+    for _ in range(L):
+        x = block(x, scale, pre_ln)
+    print(name, f'{x.std().item():.1e}')               # 约 3e7、约 2、约 7</pre><p><strong class="h">归一化在反向时做什么。</strong> LayerNorm 对输入的整体缩放不敏感：把输入乘 10，输出完全不变。反过来，传回输入的梯度就缩小到十分之一。这是一个自动的刹车：哪一层的数值涨大了，流进它的梯度就相应变小，那里的权重不会被更新得太猛；数值变小了，梯度相应变大。可以直接验证：在一次试验里，同一个 LayerNorm 的输入放大 10 倍，传回的梯度从 0.97 变成 0.097。</p><p><strong class="h">放在哪里有讲究。</strong> 最早的 Transformer 把 LayerNorm 放在相加之后（post-LN）：主路本身每层都要被归一化一次，那条直通的路不再原封不动。实践中这种放法层数一多就难训练，开头必须用很小的学习率慢慢热身。GPT-2 以后的模型大多改成放在每一支的输入处（pre-LN），主路保持干净，这就是正文说的“先归一化，再做注意力或 MLP，再和原输入相加”。</p><p><strong class="h">它们没管的。</strong> 每一支内部仍然是几层连乘，只是不再跨越整个网络；学习率太大时，权重本身被推得太大，照样会爆炸，所以梯度裁剪（1.3）和学习率预热还是要的。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像大楼里每层都有直达电梯：哪层的楼梯堵了，人照样能上下。</p>
 <p class="i-impl">所以 Transformer 能堆到几十上百层；每一层只需要学一点“修正”，而不是从头重新表示一切。</p>
 <div class="i-builds">承接 <a href="1-2.html#c-1-2-init">初始化决定信号能不能穿过几十层</a></div>
@@ -80,11 +92,11 @@
 </main>
 <footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=d53b9336"></script>
-<script src="../assets/demos.js?v=d53b9336"></script>
-<script src="../assets/code.js?v=d53b9336"></script>
-<script src="../assets/motion.js?v=d53b9336"></script>
-<script src="../assets/theme.js?v=d53b9336"></script>
+<script src="../assets/reading.js?v=40a95b85"></script>
+<script src="../assets/demos.js?v=40a95b85"></script>
+<script src="../assets/code.js?v=40a95b85"></script>
+<script src="../assets/motion.js?v=40a95b85"></script>
+<script src="../assets/theme.js?v=40a95b85"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

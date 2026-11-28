@@ -4,9 +4,9 @@
 
 ## 1.15（2026-11-28）
 
-1.2“损失函数来自最大似然”那张卡：要点重写，先分清模型的权重和模型输出的分布，再说损失怎么来；正文补上从高斯分布推出均方误差的四步推导，配一张图；加上选读，用数字把交叉熵和均方误差各核对一遍。另外改正了二十来处引用：后面才讲的内容写成了“讲过”，前面讲过的写成了“会讲”。
+1.2“损失函数来自最大似然”那张卡：要点重写，先分清模型的权重和模型输出的分布，再说损失怎么来；正文补上从高斯分布推出均方误差的四步推导，配一张图；加上选读，用数字把交叉熵和均方误差各核对一遍。1.2 改正一句：今天的大语言模型并不处在双下降峰的右边。梯度消失和爆炸：正文说清每层的倍数由什么决定，加选读用 50 层的网络实测；1.4 加选读：残差连接和归一化各自挡住了什么。另外改正了二十来处引用：后面才讲的内容写成了“讲过”，前面讲过的写成了“会讲”。
 
-In 1.2, the card "the loss function comes from maximum likelihood": its key point is rewritten to tell the model's weights apart from the distribution it outputs before saying where the loss comes from; the lesson now derives mean squared error from the Gaussian in four steps, with a drawing; and a further reading checks cross-entropy and mean squared error with numbers. About twenty cross-references corrected that spoke of later units as if already read, or of earlier ones as if still to come.
+In 1.2, the card "the loss function comes from maximum likelihood": its key point is rewritten to tell the model's weights apart from the distribution it outputs before saying where the loss comes from; the lesson now derives mean squared error from the Gaussian in four steps, with a drawing; and a further reading checks cross-entropy and mean squared error with numbers. In 1.2, one sentence corrected: today's large language models are not to the right of the double-descent peak. Vanishing and exploding gradients: the lesson now says what sets each layer's factor, and a further reading measures it on a 50-layer network; in 1.4, a further reading on what residual connections and normalisation each hold back. About twenty cross-references corrected that spoke of later units as if already read, or of earlier ones as if still to come.
 
 ## 1.14（2026-11-28）
 
