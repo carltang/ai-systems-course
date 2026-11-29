@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -80,7 +80,7 @@
 <details class="i-more"><summary>Troubleshooting: how to find a bad link or a slow node</summary><div class="i-detail"><p>Multi-machine training throughput is lower than expected, and a single machine has already been confirmed to be fine. The approach is "halve and eliminate", narrowing the problem down to one machine or one link.</p><p><strong class="h">Step one: first look for obvious hardware faults.</strong> On every node:</p><ul><li><code>ibstat</code>: all back-end ports are Active and LinkUp, at the same rate. If one port is a grade slower, deal with it first.</li><li><code>perfquery -x</code>: read twice a few minutes apart, and see whether the symbol error, link recovery and link-down counters are rising.</li><li><code>sudo dmesg -T | grep -i -E "xid|mlx"</code>: any hardware errors from the GPUs or network cards.</li></ul><p><strong class="h">Step two: compare rail by rail.</strong> If the machines are cabled by rail, test using one rail at a time (pick one network card with <code>NCCL_IB_HCA</code>). If only one rail is slow, the problem is in that rail's network cards, cables, or the switch they connect to. NCCL's documentation advises the same: when faults are concentrated on one rail, look for missing links and bad ports in the <code>ibdiagnet</code> report.</p><p><strong class="h">Step three: compare node by node.</strong> Measure bandwidth pair by pair:</p><ul><li>At the network layer: <code>ib_write_bw</code>, one pair at a time.</li><li>At the NCCL layer: run all-reduce between two machines with nccl-tests (6.3).</li></ul><p>Split the nodes into two halves and run each once; whichever half is slow, split it in half again. After a few rounds you can pin it down to one machine. If every pair is fine and it is only slow when all run together, then it is not a problem with one link but congestion or collisions that appear at scale (back to the previous card).</p><p><strong class="h">Step four: a health check of the whole network.</strong> <code>ibdiagnet</code> walks the whole network and lists links with high error rates, links that negotiated a low speed or width, and routing anomalies. This step is usually done by those who manage the cluster; give them the narrowed-down range from the steps above.</p><p><strong class="h">How to spot a slow node during training.</strong> Have each process record "time per step" and "the part of it spent waiting for communication". In synchronous training every process necessarily has the same time per step, but the waiting time differs: the process that waits least is often the one everyone else is waiting for.</p></div></details>
 <p class="i-analogy"><b>An analogy</b>Like one exit on a motorway being jammed: cars queue back onto the main road, and cars not heading for that exit are stuck behind them too.</p>
 <p class="i-impl">So in a training cluster, the reason &quot;my job got slower&quot; may not be on your own machines at all. And within one job even more so: every step of collective communication waits for all participants to finish, and the slowest link sets everyone&#x27;s speed.</p>
-<div class="i-builds">Builds on <a href="5-3.html#c-p5-3-ecmp">Hash-based routing meets a few large flows: several flows collide on the same link</a><a href="5-2.html#c-p5-2-lossless">RDMA assumes a network that almost never drops packets; InfiniBand achieves this with &quot;credits&quot;</a><a href="5-2.html#c-p5-2-one-sided">RDMA write: write straight into the other side&#x27;s memory, without its CPU knowing</a><a href="0-1.html#c-p0-1-waits">&quot;Slow&quot; on the pipeline comes in only four kinds: waiting for data, on compute, for orders, for the other GPUs</a></div>
+<div class="i-builds">Builds on <a href="5-3.html#c-p5-3-ecmp">Hash-based routing meets a few large flows: several flows collide on the same link</a><a href="5-2.html#c-p5-2-lossless">RDMA assumes a network that almost never drops packets; InfiniBand achieves this with &quot;credits&quot;</a><a href="5-2.html#c-p5-2-one-sided">RDMA write: write straight into the other side&#x27;s memory, without its CPU knowing</a><a href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a></div>
 <div class="i-builds">Used later in <a href="6-3.html#c-p6-3-faults">A few typical faults, each with its own fingerprint</a><a href="7-4.html#c-p7-4-failures">The larger the scale, the more failures are the norm: one machine is reliable, thousands multiplied together are not</a></div>
 <div class="i-anchors"><span class="i-anchors-label">Sources</span><span class="src">Meta RoCE paper, page 8, §5: attempts at congestion control</span><span class="src">Meta RoCE paper, page 9: receiver-driven admission and buffers</span><span class="src">Meta RoCE paper, page 10: tuning the communication library and the network together</span><a class="src" href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html" target="_blank" rel="noopener">NCCL User Guide: advice on congestion counters</a></div>
 </li>
@@ -92,14 +92,14 @@
 <a class="next" href="6-1.html"><small>Next unit</small>6.1 Collective communication and NCCL</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.15</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=40a95b85"></script>
-<script src="../../assets/demos-en.js?v=40a95b85"></script>
-<script src="../../assets/demos.js?v=40a95b85"></script>
-<script src="../../assets/code.js?v=40a95b85"></script>
-<script src="../../assets/motion.js?v=40a95b85"></script>
-<script src="../../assets/theme.js?v=40a95b85"></script>
+<script src="../../assets/reading.js?v=8184b6ce"></script>
+<script src="../../assets/demos-en.js?v=8184b6ce"></script>
+<script src="../../assets/demos.js?v=8184b6ce"></script>
+<script src="../../assets/code.js?v=8184b6ce"></script>
+<script src="../../assets/motion.js?v=8184b6ce"></script>
+<script src="../../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>

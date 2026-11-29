@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -38,7 +38,7 @@
 <div class="i-detail"><p>Gather the whole course into one table. On the left are the four waits of 0.1, plus the case of not having enough memory; on the right, the matching means and the units that cover them.</p><table><thead><tr><th>What the GPU is waiting for</th><th>How to recognise it</th><th>Means</th><th>Units</th></tr></thead><tbody><tr><td>Data</td><td>Sawtooth utilisation; throughput jumps when fed a fixed batch</td><td>More workers, pinned memory with async copies, preprocessing done in advance</td><td>2.4, 7.4</td></tr><tr><td>Orders (overhead)</td><td>Doubling the batch barely changes the time; CPU time far exceeds GPU time</td><td>Larger batches, torch.compile, CUDA Graphs, fused optimizers, removing synchronisation points</td><td>2.3, 2.5, 2.6, 3.6</td></tr><tr><td>Compute: arithmetic</td><td>GPU fully loaded, time concentrated in matrix multiplication</td><td>Low precision and Tensor Cores, rounding dimensions to good sizes</td><td>1.5, 2.6, 4.5</td></tr><tr><td>Compute: bandwidth</td><td>GPU fully loaded, time in small element-wise operators or attention's reads and writes</td><td>Fusion, Flash Attention, quantisation</td><td>4.2, 4.4, 9.2</td></tr><tr><td>Other GPUs (communication)</td><td>Fine on one GPU, poor scaling efficiency on many</td><td>Buckets and overlap, checking communication's road, adjusting the layering of parallelism</td><td>Parts 5–7</td></tr><tr><td>Not enough memory</td><td>OOM, or the batch cannot be made large</td><td>Tell the five accounts apart; ZeRO/FSDP, recomputation, KV cache management</td><td>2.1, 7.2, 9.1</td></tr></tbody></table><p><strong class="h">How to use this table.</strong> When you get a problem, do not start with "which optimisation methods do I know", but with "what is it waiting for right now". Get the judgement on the left right, and only two or three options are left on the right.</p><p>The most common detour is skipping the left side: hearing that torch.compile speeds things up and switching it on, hearing that mixed precision is good and switching to it, then finding nothing changes. <mark>Nothing changing does not mean these means are bad; it means what they tackle is not your bottleneck</mark>.</p><p><strong class="h">The bottleneck moves.</strong> Solve one, and the next one surfaces (the first idea of 0.1). So this table is not consulted once and done, but a loop: measure, judge, change, measure again. What it is waiting for may be different every round. Case one below shows this: the same training task met three different waits in turn.</p><figure class="fig"><img src="../../assets/figures/en/debug-loop.svg" alt="How to use this table: it is a loop, not a single lookup" loading="lazy"><figcaption>How to use this table: it is a loop, not a single lookup</figcaption></figure></div>
 <p class="i-analogy"><b>An analogy</b>Like seeing a doctor: diagnose first, then prescribe. Illnesses with the same symptoms may have completely different causes.</p>
 <p class="i-impl">So for every optimisation in the project, first use the profiler and estimates to show which kind of bottleneck it is, then give the reason for choosing this means.</p>
-<div class="i-builds">Builds on <a href="0-1.html#c-p0-1-waits">&quot;Slow&quot; on the pipeline comes in only four kinds: waiting for data, on compute, for orders, for the other GPUs</a><a href="3-1.html#c-2-1-three-walls">A program is slow for only three reasons: compute, bandwidth, overhead</a><a href="3-4.html#c-2-4-roofline">The roofline: first see which wall you are hitting</a></div>
+<div class="i-builds">Builds on <a href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a><a href="3-1.html#c-2-1-three-walls">A program is slow for only three reasons: compute, bandwidth, overhead</a><a href="3-4.html#c-2-4-roofline">The roofline: first see which wall you are hitting</a></div>
 </li>
 <li class="i-lead">Knowing what it is waiting for, you also need to know &quot;what it should look like once it is fixed&quot;.</li>
 <li class="icard" id="c-6-2-ceiling"><h3><span class="i-num">2</span>Work out the theoretical ceiling first, to know how far there is to go</h3>
@@ -100,14 +100,14 @@
 <span></span>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.15</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=40a95b85"></script>
-<script src="../../assets/demos-en.js?v=40a95b85"></script>
-<script src="../../assets/demos.js?v=40a95b85"></script>
-<script src="../../assets/code.js?v=40a95b85"></script>
-<script src="../../assets/motion.js?v=40a95b85"></script>
-<script src="../../assets/theme.js?v=40a95b85"></script>
+<script src="../../assets/reading.js?v=8184b6ce"></script>
+<script src="../../assets/demos-en.js?v=8184b6ce"></script>
+<script src="../../assets/demos.js?v=8184b6ce"></script>
+<script src="../../assets/code.js?v=8184b6ce"></script>
+<script src="../../assets/motion.js?v=8184b6ce"></script>
+<script src="../../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>

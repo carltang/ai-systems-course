@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -35,7 +35,7 @@
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
 <li class="icard" id="c-5-2-replicas"><h3><span class="i-num">1</span>数据并行：每张卡一份完整模型，各吃一部分数据</h3>
 <p class="i-essence">每张卡用不同的数据做前向和反向，再用 all-reduce 把梯度取平均。所有卡用同样的梯度做同样的更新，模型副本始终保持一致。</p>
-<div class="i-detail"><p>启动 N 个进程，每个进程管一张卡。每一步训练：</p><ul><li>每个进程从数据集里取<strong>不同</strong>的一个 batch（由分布式采样器保证不重复）。</li><li>各自做前向和反向，算出各自的梯度。</li><li>用 all-reduce 把 N 份梯度求和再除以 N，于是每个进程都拿到了同一份“平均梯度”。</li><li>各自用这份梯度更新参数。</li></ul><p>因为初始参数相同（启动时广播过），每一步用的梯度也相同，所以 N 份模型始终保持一致，不需要另外同步参数。</p><p><strong class="h">为什么等价于大 batch。</strong> 一个 batch 的梯度本来就是其中每个样本梯度的平均。N 张卡各算 B 个样本再取平均，和一张卡算 N×B 个样本，数学上是同一个梯度。所以<mark>数据并行没有改变训练算法，只是把一个大 batch 的计算摊给了 N 张卡</mark>。</p><p>由此带来一个容易忽略的后果：卡数从 1 变成 8，如果每张卡的 batch 不变，有效 batch 就变成了 8 倍。学习率、预热步数这些和 batch 大小相关的超参数可能要跟着调（1.3）。反过来，如果想保持训练行为不变，就把每张卡的 batch 缩小到八分之一，但那样每张卡可能吃不饱。</p><p><strong class="h">在 PyTorch 里。</strong> 用 <code>DistributedDataParallel</code> 把模型包一层，其余的训练代码几乎不用改。它做的事情只有两件：前向时原样调用你的模型；反向时在合适的时机发起 all-reduce。“合适的时机”是这个单元的重点，见下一节。</p><p>和它名字相近的 <code>DataParallel</code> 是另一种早期的做法（一个进程、多个线程、每步把模型复制到各卡），受 GIL 限制，已经不推荐使用。</p></div>
+<div class="i-detail"><p>启动 N 个进程，每个进程管一张卡。每一步训练：</p><ul><li>每个进程从数据集里取<strong>不同</strong>的一个 batch（由分布式采样器保证不重复）。</li><li>各自做前向和反向，算出各自的梯度。</li><li>用 all-reduce 把 N 份梯度求和再除以 N，于是每个进程都拿到了同一份“平均梯度”。</li><li>各自用这份梯度更新参数。</li></ul><p>因为初始参数相同（启动时广播过），每一步用的梯度也相同，所以 N 份模型始终保持一致，不需要另外同步参数。</p><p><strong class="h">为什么等价于大 batch。</strong> 一个 batch 的梯度本来就是其中每个样本梯度的平均。N 张卡各算 B 个样本再取平均，和一张卡算 N×B 个样本，数学上是同一个梯度。所以<mark>数据并行没有改变训练算法，只是把一个大 batch 的计算摊给了 N 张卡</mark>。</p><p><strong class="h">这个等价有前提。</strong> DDP 的做法是每张卡先算自己那份的平均梯度，再把 N 个平均值相加除以 N。下面几条都成立，它才等于把所有样本放在一起求平均：</p><ul><li><em>每张卡的样本数一样。</em> 最后一个不满的 batch 会打破它。比如卡 A 有 2 个样本，梯度是 1 和 3；卡 B 有 3 个，梯度都是 4。全部 5 个样本的平均是 3.2，两张卡各自平均再平均却是 3。</li><li><em>损失的平均方式一致。</em> 语言模型常按 token 取平均，各卡的有效 token 数（去掉填充之后）往往不同，各卡先平均再平均，同样不等于全局的平均。要严格等价，就把各卡的 token 数加起来，用这个总数去除。</li><li><em>没有依赖整个 batch 的统计量。</em> BatchNorm 在每张卡上只看到自己那份样本，统计量和单卡大 batch 不同；需要时改用 SyncBatchNorm，让各卡一起算。</li></ul><p>Dropout 这类随机性不破坏等价：单卡跑大 batch 时，每个样本用的也是不同的随机数。</p><p>由此带来一个容易忽略的后果：卡数从 1 变成 8，如果每张卡的 batch 不变，有效 batch 就变成了 8 倍。学习率、预热步数这些和 batch 大小相关的超参数可能要跟着调（1.3）。反过来，如果想保持训练行为不变，就把每张卡的 batch 缩小到八分之一，但那样每张卡可能吃不饱。</p><p><strong class="h">在 PyTorch 里。</strong> 用 <code>DistributedDataParallel</code> 把模型包一层，其余的训练代码几乎不用改。它做的事情只有两件：前向时原样调用你的模型；反向时在合适的时机发起 all-reduce。“合适的时机”是这个单元的重点，见下一节。</p><p>和它名字相近的 <code>DataParallel</code> 是另一种早期的做法（一个进程、多个线程、每步把模型复制到各卡），受 GIL 限制，已经不推荐使用。</p></div>
 <p class="i-analogy"><b>打个比方</b>像几个厨师按同一本菜谱各做一批菜，最后汇总所有人的意见，统一修改菜谱。</p>
 <p class="i-impl">所以 DDP 在数学上等价于用 N 倍的 batch 训练；卡数变化时，学习率等超参数可能需要相应调整。</p>
 <div class="i-builds">承接 <a href="6-1.html#c-5-1-primitives">五个集合通信原语，是分布式训练的全部词汇</a></div>
@@ -60,7 +60,7 @@
 <details class="i-more"><summary>排查：8 卡的扩展效率只有六成，怎么找原因</summary><div class="i-detail"><p>假设单卡每秒 1000 个样本，8 卡总共只有 4800，效率 60%。按下面的顺序做，每一步都能排除或确认一类原因。</p><p><strong class="h">第一步：确认基线是可比的。</strong> 单卡和多卡用的是同样的每卡 batch、同样的精度和编译设置吗？单卡基线是在同一台机器、同一张卡上测的吗？</p><p><strong class="h">第二步：把通信拿掉。</strong> 让 8 个进程各自独立训练，不做梯度同步（比如每个进程单独跑一份单卡脚本，绑定到各自的卡）。</p><ul><li>每个进程仍然只有 600 上下：问题和通信无关。8 个进程在抢别的资源，最常见的是 CPU 和存储。看 CPU 是否占满；把每个进程的 DataLoader worker 数减半试试；或者用固定的一个 batch 反复喂，彻底排除数据加载。</li><li>每个进程都回到了 1000：问题在同步这一环，继续往下。</li></ul><p><strong class="h">第三步：估算通信该花多久。</strong> 梯度总大小 = 参数个数 × 每个梯度的字节数。用 6.3 的方法测出这 8 张卡的 algbw，相除得到一步的通信时间。和一步的反向时间比较。</p><ul><li>通信时间远小于反向时间，效率却很差：通信没有重叠起来，或者在等慢节点。看第四、五步。</li><li>通信时间本来就接近反向时间：通信太慢。回到 6.3，查路有没有走对、带宽是否达到预期。</li></ul><p><strong class="h">第四步：看时间线。</strong> 用 <code>torch.profiler</code> 采几步，在时间线上找 NCCL 的 all-reduce（它们在单独的一条 stream 上）。</p><ul><li>all-reduce 的色块和反向的 kernel 在时间上是重叠的：重叠在起作用。</li><li>反向结束后有一长段只有 all-reduce、没有计算：这就是露在外面的通信。试着调整 <code>bucket_cap_mb</code>（比如 25 改成 50 或 100，或者改小）看这一段的变化。</li><li>第一个桶很晚才发出：装桶顺序和梯度就绪顺序不一致。检查是否开了 <code>find_unused_parameters</code>，模型里有没有每一步都不参与计算的参数。</li></ul><p><strong class="h">第五步：找慢节点。</strong> 给每个进程记录每一步里“等待同步”的时间。所有进程的每步总时间相同，但等待时间不同：等得最少的那个进程，就是大家在等的。去看它为什么慢：它的数据加载、它的 CPU 核是不是被别人占了、它那张卡的温度和频率（<code>nvidia-smi -q</code> 里有降频的信息）。</p><p><strong class="h">第六步：几个容易漏掉的同步点。</strong> 训练循环里每一步都调用 <code>.item()</code> 或打印损失；只在 0 号进程上做的日志、评估和存检查点（其余进程会在下一个同步点等它）；同步的批归一化（每一层多一次集合通信）。</p><p>每做一步都记下数字。最后你应该能把“丢掉的四成”拆成几项：通信露出多少、等慢节点多少、数据多少。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像多人合作搬家：人多了效率会提高，但也多了协调和等人的时间。</p>
 <p class="i-impl">所以加卡之前先测扩展效率，从 1 卡到 2 卡、4 卡逐步看效率掉在哪里，判断瓶颈是通信、同步等待还是数据加载。</p>
-<div class="i-builds">承接 <a href="3-1.html#c-2-1-measure">先测量，再优化：瓶颈常常不在你以为的地方</a><a href="7-1.html#c-5-2-buckets">梯度分桶：一边反向，一边通信</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a><a href="6-3.html#c-p6-3-busbw">两种带宽：algbw 是你感受到的，busbw 用来和硬件比</a></div>
+<div class="i-builds">承接 <a href="3-1.html#c-2-1-measure">先测量，再优化：瓶颈常常不在你以为的地方</a><a href="7-1.html#c-5-2-buckets">梯度分桶：一边反向，一边通信</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a href="6-3.html#c-p6-3-busbw">两种带宽：algbw 是你感受到的，busbw 用来和硬件比</a></div>
 <div class="i-builds">后面会用到 <a href="10-3.html#c-p10-3-actor-learner">采集和学习分开：很多个 actor，少数几个 learner</a><a href="11-1.html#c-p11-1-case-scaling">案例二：8 张卡只有 5 倍的速度</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><span class="src">DDP 论文 第 8 页 评估：通信在一步时间里的占比</span><a class="src" href="https://docs.pytorch.org/docs/stable/notes/ddp.html" target="_blank" rel="noopener">PyTorch 文档：Distributed Data Parallel 设计说明</a></div>
 </li>
@@ -83,13 +83,13 @@
 <a class="next" href="7-2.html"><small>下一单元</small>7.2 ZeRO 与 FSDP</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

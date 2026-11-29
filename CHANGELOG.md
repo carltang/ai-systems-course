@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.16（2026-11-30）
+
+审校改正五处说得太绝对或不准确的地方：0.1 的四种等待只是从 GPU 时间线出发的第一层诊断，补上它管不到的几类问题；3.3 的 block 大小“最好”取 32 的倍数，具体取多大要看占用率和实测；4.4 说明“标准实现”指朴素写法，补上 PyTorch 的 SDPA 实际用哪几种后端，并改正 Flash Attention 两个版本循环顺序的说法；6.2 一个通道对应一个 block，但不一定“各占一个 SM”；7.1 补上数据并行等价于大 batch 的前提。
+
+Five statements that were too absolute or inaccurate, corrected after review: in 0.1, the four kinds of waiting are a first diagnosis from the GPU's timeline, with the problems they do not cover added; in 3.3, block sizes are best made multiples of 32, and the exact size depends on occupancy and measurement; in 4.4, "standard implementation" is said to mean the plain approach, what PyTorch's SDPA actually runs is added, and the loop order of the two versions of Flash Attention is set right; in 6.2, a channel is one block, but not necessarily "one SM each"; in 7.1, the conditions under which data parallelism equals a large batch are added.
+
 ## 1.15（2026-11-28）
 
 1.2“损失函数来自最大似然”那张卡：要点重写，先分清模型的权重和模型输出的分布，再说损失怎么来；正文补上从高斯分布推出均方误差的四步推导，配一张图；加上选读，用数字把交叉熵和均方误差各核对一遍。1.2 改正一句：今天的大语言模型并不处在双下降峰的右边。梯度消失和爆炸：正文说清每层的倍数由什么决定，加选读用 50 层的网络实测；1.4 加选读：残差连接和归一化各自挡住了什么。另外改正了二十来处引用：后面才讲的内容写成了“讲过”，前面讲过的写成了“会讲”。

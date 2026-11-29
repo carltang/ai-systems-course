@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -69,7 +69,7 @@ with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
 print(prof.key_averages().table(sort_by="self_cpu_time_total", row_limit=20))</pre><p>(Run a few warm-up steps before recording; 3.1 explains why.)</p><p><strong class="h">Look at the last lines of the table.</strong> At the bottom are the totals of CPU time and CUDA time.</p><ul><li>Total CPU time ≈ wall-clock time, total CUDA time only a fraction of it: overhead-bound.</li><li>Total CUDA time ≈ wall-clock time: the GPU is always busy, the bottleneck is computation; look for cures in parts 3 and 4.</li></ul><p><strong class="h">Look at each line.</strong> Sorted by <code>self_cpu_time_total</code>, the top lines are the operators that take the most time on the CPU. Watch for two kinds:</p><ul><li>Very many calls (<code># of Calls</code>), each very short: these are where the "fragmentation" comes from. Consider vectorising them or replacing them with one large operator.</li><li>Names that are not computations but things like <code>aten::to</code>, <code>aten::item</code>, <code>aten::copy_</code>: the first two often mean data shuttling between CPU and GPU, or hidden synchronisation points. <code>.item()</code> makes the CPU stop and wait for the GPU to finish all earlier tasks; calling it every step in the loop gives up the overlap that asynchrony provides.</li></ul><p><strong class="h">Look at the timeline.</strong></p><pre>prof.export_chrome_trace("trace.json")   # open with chrome://tracing or Perfetto</pre><p>The CPU rows are dense function calls; the GPU row shows the kernels. When overhead-bound, the GPU row is a series of very short blocks with gaps wider than the blocks themselves; open the CPU time under a gap and you see what Python and the framework were doing then.</p><p><strong class="h">To see where Python's own time goes.</strong> The profiler mainly records operators. Python's own overhead (masses of small function calls and attribute accesses in the model's <code>forward</code>) can be seen with a sampling tool such as <code>py-spy</code>: <code>py-spy top --pid &lt;process id&gt;</code> lists the Python functions currently taking the most time.</p></div></details>
 <p class="i-analogy"><b>An analogy</b>Like a lightning-fast cook paired with a waiter who writes orders slowly: each dish takes 5 seconds to cook, but the next order takes 20 seconds to arrive. However fast the cook, it does not help.</p>
 <p class="i-impl">So in this situation a faster GPU does nothing. What works is fewer orders: a larger batch so each operator does more work, fusion to merge several operators into one, or torch.compile to remove this layer of overhead altogether.</p>
-<div class="i-builds">Builds on <a href="2-3.html#c-p2-3-dispatcher">The dispatcher is a table of &quot;operators × features&quot;; a call is passed down layer by layer in order of priority</a><a href="0-1.html#c-p0-1-waits">&quot;Slow&quot; on the pipeline comes in only four kinds: waiting for data, on compute, for orders, for the other GPUs</a><a href="0-1.html#c-p0-1-themes">Five ideas come back in every layer</a></div>
+<div class="i-builds">Builds on <a href="2-3.html#c-p2-3-dispatcher">The dispatcher is a table of &quot;operators × features&quot;; a call is passed down layer by layer in order of priority</a><a href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a><a href="0-1.html#c-p0-1-themes">Five ideas come back in every layer</a></div>
 <div class="i-builds">Used later in <a href="2-5.html#c-p2-5-why">Executing operators one by one cannot see the whole, so it cannot optimise across operators</a><a href="2-5.html#c-p2-5-limits">Compilation fights overhead and bandwidth, not compute</a><a href="2-6.html#c-4-1-foreach">The optimizer can be slow too: hundreds of small kernels lose to a few large ones</a><a href="3-6.html#c-p3-6-sync">Synchronisation points: whenever the CPU needs an actual value from the GPU, it must stop and wait</a></div>
 <div class="i-anchors"><span class="i-anchors-label">Sources</span><a class="src" href="https://horace.io/brrr_intro.html" target="_blank" rel="noopener">Making Deep Learning Go Brrrr (Horace He): Overhead</a><a class="src" href="https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html" target="_blank" rel="noopener">PyTorch Performance Tuning Guide</a></div>
 </li>
@@ -98,14 +98,14 @@ print(prof.key_averages().table(sort_by="self_cpu_time_total", row_limit=20))</p
 <a class="next" href="2-4.html"><small>Next unit</small>2.4 The data supply</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.15</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=40a95b85"></script>
-<script src="../../assets/demos-en.js?v=40a95b85"></script>
-<script src="../../assets/demos.js?v=40a95b85"></script>
-<script src="../../assets/code.js?v=40a95b85"></script>
-<script src="../../assets/motion.js?v=40a95b85"></script>
-<script src="../../assets/theme.js?v=40a95b85"></script>
+<script src="../../assets/reading.js?v=8184b6ce"></script>
+<script src="../../assets/demos-en.js?v=8184b6ce"></script>
+<script src="../../assets/demos.js?v=8184b6ce"></script>
+<script src="../../assets/code.js?v=8184b6ce"></script>
+<script src="../../assets/motion.js?v=8184b6ce"></script>
+<script src="../../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>

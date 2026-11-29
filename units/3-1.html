@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -67,7 +67,7 @@ def bench(fn, repeat=20):
 <div class="i-detail"><p>把一次计算拆开看，时间只能落在三处：</p><ul><li><strong>算力（compute）</strong>：运算单元真的在做乘法、加法。典型例子是大矩阵乘法。</li><li><strong>带宽（memory）</strong>：运算单元在等数据从显存送来，或者等结果写回去。典型例子是 <code>x + 1</code>、ReLU、LayerNorm：每个元素只做一两次运算，却要把整个张量读一遍、写一遍。</li><li><strong>开销（overhead）</strong>：GPU 根本没在干活。Python 解释器在执行、框架在检查形状和类型、CPU 在发下一个任务。典型例子是模型很小、张量很小的时候。</li></ul><p><mark>这三类的解药完全不同，用错了没有效果</mark>。比如一个带宽受限的 kernel，换成算力翻倍的显卡几乎不会变快，因为它本来就没用满算力；一个开销受限的小模型，把矩阵乘法优化到极致也没用，因为时间花在 Python 上。</p><p>一个快速判断的办法：把 batch 加大一倍。如果耗时几乎不变，说明原来是开销受限（GPU 还有大量空闲）；如果耗时也接近翻倍，说明 GPU 已经在满负荷工作，瓶颈在算力或带宽。</p></div>
 <p class="i-analogy"><b>打个比方</b>工厂产量低，可能是机器不够快、原料运不进来，或者工人在填表开会。给机器升级，解决不了原料堵在路上。</p>
 <p class="i-impl">所以优化前先归类：算力受限就减少或加速计算（Tensor Core、低精度）；带宽受限就少搬数据（算子融合、数据复用）；开销受限就减少 kernel 数量和 Python 调度（CUDA Graphs、torch.compile）。</p>
-<div class="i-builds">承接 <a href="3-1.html#c-2-1-async">Python 只是在点单：GPU 是异步执行的</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a></div>
+<div class="i-builds">承接 <a href="3-1.html#c-2-1-async">Python 只是在点单：GPU 是异步执行的</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></div>
 <div class="i-builds">后面会用到 <a href="3-3.html#c-2-3-intensity">算术强度：每搬 1 字节，能做几次运算</a><a href="3-4.html#c-2-4-roofline">Roofline：先看你撞的是哪面墙</a><a href="4-2.html#c-3-5-fusion">算子融合：中间结果不落地</a><a href="11-1.html#c-6-2-wait-for-what">先问“它在等什么”，再选手段</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><a class="src" href="https://horace.io/brrr_intro.html" target="_blank" rel="noopener">Making Deep Learning Go Brrrr（Horace He）</a></div>
 </li>
@@ -98,13 +98,13 @@ print(prof.key_averages().table(sort_by="cuda_time_total", row_limit=15))</pre><
 <a class="next" href="3-2.html"><small>下一单元</small>3.2 第一个 CUDA kernel</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

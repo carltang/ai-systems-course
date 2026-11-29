@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -76,7 +76,7 @@ print(fc.get_total_flops())     # 96：两次同样大小的矩阵乘法</pre><p
 <div class="i-detail"><p>把视频里的手段按它们对付的瓶颈重新排列。瓶颈的分类用的是第 0 部分的语言。</p><table><thead><tr><th>手段</th><th>对付的瓶颈</th><th>原理</th><th>细讲的单元</th></tr></thead><tbody><tr><td>TF32、bf16</td><td>算力；带宽</td><td>Tensor Core；数据减半</td><td>2.6、4.5</td></tr><tr><td>torch.compile</td><td>发令的开销；带宽</td><td>去掉逐算子的开销；融合</td><td>2.5、4.2</td></tr><tr><td>Flash Attention</td><td>带宽；显存</td><td>不让 N×N 的矩阵落地</td><td>4.4</td></tr><tr><td>维度凑整</td><td>算力</td><td>走 kernel 的快速路径</td><td>上一节</td></tr><tr><td>fused AdamW</td><td>发令的开销；带宽</td><td>优化器的十来步合成一个 kernel</td><td>2.6</td></tr><tr><td>梯度累积</td><td>显存</td><td>用几个小 batch 凑一个大 batch</td><td>1.3</td></tr><tr><td>多卡 DDP</td><td>规模</td><td>把数据分给多张卡</td><td>7.1</td></tr></tbody></table><p><strong class="h">几个观察。</strong></p><ul><li><em>没有哪一种是万能的。</em> 每种只对它针对的那类瓶颈有效。模型的时间如果全在矩阵乘法上，torch.compile 帮助有限；如果全在发令上，换 bf16 也没用。</li><li><em>它们可以叠加，但不是简单相乘。</em> <mark>消除了一个瓶颈，另一个就成了新的瓶颈</mark>。视频里每加一样手段，收益的大小都取决于当时“轮到谁是瓶颈”。这是 0.1 的第一个思想。</li><li><em>顺序有讲究。</em> 先做便宜的、收益大的（精度、编译），再做需要改代码的。</li></ul><p><strong class="h">怎么知道自己的瓶颈是哪一类。</strong> 不能靠猜，要量（0.2）：</p><ul><li>加倍 batch，看时间是否跟着加倍（2.3）：判断是不是开销受限。</li><li>反复喂同一个 batch（2.4）：判断是不是数据受限。</li><li>看 profiler 里矩阵乘法占 GPU 时间的比例（4.1）：判断算力受限的部分有多大。</li><li>算 MFU（0.2）：知道总体上离上限多远。</li></ul><p><strong class="h">这张表就是后面课程的目录。</strong> 第 2 部分讲框架这一层的手段，第 3、4 部分讲 kernel 这一层为什么这些手段有效，第 5–7 部分讲规模上去之后的通信。读后面的任何一个单元时，都可以回到这张表，问一句：它在对付哪一类瓶颈。11.1 会用几个完整的案例把这张表再走一遍。</p></div>
 <p class="i-analogy"><b>打个比方</b>像给一家餐厅提速：换更快的灶（算力），把备菜动线理顺（带宽），减少来回跑腿（开销），再多开几家分店（多卡）。</p>
 <p class="i-impl">所以每用一种手段之前，先问它省的是哪一样，再用 profiler 验证。后面的每个部分，都在深入其中一项。</p>
-<div class="i-builds">承接 <a href="1-5.html#c-1-4-precision">少用几位数字，就少搬一半数据</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a><a href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></div>
+<div class="i-builds">承接 <a href="1-5.html#c-1-4-precision">少用几位数字，就少搬一半数据</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><span class="src">Accelerate 第 1 章 拆解训练过程</span></div>
 </li>
 </ol>
@@ -88,13 +88,13 @@ print(fc.get_total_flops())     # 96：两次同样大小的矩阵乘法</pre><p
 <a class="next" href="2-1.html"><small>下一单元</small>2.1 张量与内存</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

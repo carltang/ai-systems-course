@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -79,7 +79,7 @@
 <details class="i-more"><summary>排查：怎样找出坏链路和慢节点</summary><div class="i-detail"><p>多机训练的吞吐比预期低，而且已经确认单机是正常的。思路是“对半排除”，把问题缩小到某一台机器或某一条链路。</p><p><strong class="h">第一步：先看有没有明显的硬件异常。</strong> 在每个节点上：</p><ul><li><code>ibstat</code>：所有后端端口都是 Active、LinkUp，速率一致。有一个端口速率低一档，就先处理它。</li><li><code>perfquery -x</code>：隔几分钟读两次，看符号错误、链路恢复、链路断开这几个计数有没有在涨。</li><li><code>sudo dmesg -T | grep -i -E "xid|mlx"</code>：有没有 GPU 或网卡的硬件报错。</li></ul><p><strong class="h">第二步：分轨比较。</strong> 如果机器是按轨布线的，分别只用一条轨测（用 <code>NCCL_IB_HCA</code> 指定一块网卡）。只有某一条轨慢，问题在那条轨的网卡、线缆或它接的那台交换机上。NCCL 文档也是这样建议的：故障集中在一条轨时，去查 <code>ibdiagnet</code> 报告里缺失的链路和坏端口。</p><p><strong class="h">第三步：分节点比较。</strong> 两两配对测带宽：</p><ul><li>网络层：<code>ib_write_bw</code>，一对一对地测。</li><li>NCCL 层：用 nccl-tests 在两台机器之间跑 all-reduce（6.3）。</li></ul><p>把节点分成两半，各自跑一次；哪一半慢，再把它对半分。几轮之后就能定位到一台机器。如果任何两台之间都正常、全部一起跑才慢，那就不是某条链路的问题，而是规模上去之后的拥塞或撞车（回到上一节）。</p><p><strong class="h">第四步：整网体检。</strong> <code>ibdiagnet</code> 会遍历全网，列出误码率高的链路、协商速率或宽度偏低的链路、路由异常。这一步通常请管理集群的人来做，把前面缩小的范围告诉他们。</p><p><strong class="h">训练过程中怎么发现慢节点。</strong> 给每个进程分别记录“每一步耗时”和“其中等待通信的时间”。同步训练里所有进程的每步耗时必然相同，但等待时间不同：等得最少的那个进程，往往就是大家在等的那一个。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像高速公路上一个出口堵了：车排到主路上，不去那个出口的车也被堵在后面。</p>
 <p class="i-impl">所以在训练集群里，“我的作业慢了”的原因可能根本不在自己的机器上。而一个作业内部更是如此：集合通信每一步都要等所有参与者完成，最慢的那条链路决定了所有人的速度。</p>
-<div class="i-builds">承接 <a href="5-3.html#c-p5-3-ecmp">按哈希选路遇上少量大流：几条流会撞在同一条链路上</a><a href="5-2.html#c-p5-2-lossless">RDMA 假设网络几乎不丢包；InfiniBand 用“信用”做到这一点</a><a href="5-2.html#c-p5-2-one-sided">RDMA write：直接写进对方的内存，对方的 CPU 不需要知道</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a></div>
+<div class="i-builds">承接 <a href="5-3.html#c-p5-3-ecmp">按哈希选路遇上少量大流：几条流会撞在同一条链路上</a><a href="5-2.html#c-p5-2-lossless">RDMA 假设网络几乎不丢包；InfiniBand 用“信用”做到这一点</a><a href="5-2.html#c-p5-2-one-sided">RDMA write：直接写进对方的内存，对方的 CPU 不需要知道</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></div>
 <div class="i-builds">后面会用到 <a href="6-3.html#c-p6-3-faults">几种典型故障，各有各的指纹</a><a href="7-4.html#c-p7-4-failures">规模越大，故障越是常态：单台可靠，乘以几千台就不可靠了</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><span class="src">Meta RoCE 论文 第 8 页 §5 拥塞控制的尝试</span><span class="src">Meta RoCE 论文 第 9 页 接收方准入与缓冲区</span><span class="src">Meta RoCE 论文 第 10 页 通信库与网络的协同调优</span><a class="src" href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html" target="_blank" rel="noopener">NCCL 用户指南：拥塞计数器的排查建议</a></div>
 </li>
@@ -92,13 +92,13 @@
 <a class="next" href="6-1.html"><small>下一单元</small>6.1 集合通信与 NCCL</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

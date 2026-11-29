@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -85,7 +85,7 @@ df -h /dev/shm                     # 共享内存有多大，8.1</pre></div>
 <div class="i-detail"><p><strong class="h">三种共享方式。</strong> 3.6 讲过原理，这里看它们在 Kubernetes 里的样子。</p><table><thead><tr><th>方式</th><th>在 Kubernetes 里的表现</th><th>同时执行</th><th>显存隔离</th><th>故障隔离</th></tr></thead><tbody><tr><td>时间片</td><td>一张物理卡被上报成 N 个 <code>nvidia.com/gpu</code></td><td>否，轮流</td><td>无</td><td>无</td></tr><tr><td>MPS</td><td>类似，由 MPS 服务合并各进程的任务</td><td>是</td><td>可以设上限</td><td>弱</td></tr><tr><td>MIG</td><td>每个切出来的实例是一种单独的资源</td><td>是，各用各的份额</td><td>有，硬件级</td><td>强</td></tr></tbody></table><ul><li><em>时间片。</em> 配置之后，设备插件把一张卡说成是好几张。Kubernetes 以为有更多的卡，把它们分给不同的 Pod。实际上这些 Pod 在同一张卡上轮流执行。申请两份并不保证得到两倍的算力：GPU 只是在卡上所有的进程之间平分时间。没有任何显存上的限制：一个 Pod 把显存用光，其他的就会报显存不足。只适合互相信任、负载很轻的场景。</li><li><em>MPS。</em> 多个进程的 kernel 可以真正同时在一张卡上跑，总吞吐比时间片高。</li><li><em>MIG。</em> 把一张卡切成几个固定规格的实例，每个有专属的计算单元和显存，彼此看不到对方。Pod 申请的是某种规格的实例。隔离最好，但切分方式有限，而且切出去的份额不能动态借用。</li></ul><figure class="fig"><img src="../assets/figures/gpu-sharing.svg" alt="同一张卡上的两个 Pod" loading="lazy"><figcaption>同一张卡上的两个 Pod</figcaption></figure><p><strong class="h">对训练的含义。</strong> 多卡训练要独占的整卡，不参与共享。要小心的是反过来的情况：你以为自己独占了一张卡，其实它被配置成了时间片共享。表现是性能不稳定、时好时坏。0.2 讲过利用率数字可能来自共享的卡；3.6 讲过用 <code>nvidia-smi</code> 看卡上有没有别的进程（在容器里可能看不到别的容器的进程）。</p><p>有一个更可靠的办法是看节点的标签。按 GPU Operator 的文档，开了时间片的节点会多出 <code>nvidia.com/gpu.replicas</code>（一张卡被说成几份），默认配置下型号标签 <code>nvidia.com/gpu.product</code> 还会带上 <code>-SHARED</code> 后缀。<code>kubectl describe node &lt;节点名&gt;</code> 就能看到。文档还提到一个限制：开了时间片之后，监控导出器没法把指标对应到具体的容器，所以这种节点上“我的容器的 GPU 利用率”那个数字不可靠（0.2）。</p><p><strong class="h">抢占。</strong> 每个作业有一个优先级。高优先级的作业需要资源而资源不够时，系统会终止一些低优先级的 Pod。过程是：</p><ul><li>被选中的 Pod 收到终止信号。</li><li>有一段宽限期（默认 30 秒，可以在 Pod 里设置得更长）。</li><li>宽限期结束还没退出的，被强制杀掉。</li></ul><p>对一个分布式训练作业，一个 Pod 被抢占就意味着整个作业要重来（8.1）。</p><p><strong class="h">把抢占当成一种预先通知的故障。</strong> 7.4 讲过，故障的代价是“上次存档之后的进度”。抢占比硬件故障好的地方在于它提前打了招呼：</p><ul><li>训练脚本捕获终止信号，立刻存一次检查点，然后正常退出。</li><li>宽限期要设得比“存一次检查点的时间”长。7.4 的异步检查点在这里要小心：收到信号时必须等写盘真正完成才能退出。</li><li>作业被重新排队，之后从那个检查点继续，几乎不丢进度。</li></ul><p><mark>做到这一点，你的作业就可以放心地使用借来的配额和低优先级的队列</mark>，那里的资源通常充裕得多。这是把 7.4 的容错设计落到集群使用策略上的一个直接好处。</p><p><strong class="h">到这里，0.1 的六层都讲到了。</strong> 从算法到集群，每一层都有自己的“等”：等数据、等发令、等计算、等别的卡，现在加上集群这一层的“等排队”。11.1 的案例把它们串在了一起。</p></div>
 <p class="i-analogy"><b>打个比方</b>像一间会议室不够用时：可以让两个团队轮流用（时间片）；可以让他们同时在里面各开各的会，互相有点干扰（MPS）；可以装上隔断墙变成两个小房间（MIG）；也可以让不那么急的会议改期（抢占）。</p>
 <p class="i-impl">所以共享适合小的、用不满一张卡的任务（调试、小模型推理），大规模训练要的是独占。而只要集群允许抢占，任何长时间运行的训练都必须按“随时可能被停下”来设计。</p>
-<div class="i-builds">承接 <a href="8-2.html#c-p8-2-gang">成组调度与排队：要么全给，要么不给</a><a href="3-6.html#c-p3-6-sharing">几个进程共用一张卡：默认是轮流用，不是同时用</a><a href="7-4.html#c-p7-4-distributed">分布式的检查点：每个进程各存各的，而且不让训练停下来等</a><a href="8-1.html#c-p8-1-pod-job">Pod 是最小的运行单位，Job 负责把它跑到完成</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a></div>
+<div class="i-builds">承接 <a href="8-2.html#c-p8-2-gang">成组调度与排队：要么全给，要么不给</a><a href="3-6.html#c-p3-6-sharing">几个进程共用一张卡：默认是轮流用，不是同时用</a><a href="7-4.html#c-p7-4-distributed">分布式的检查点：每个进程各存各的，而且不让训练停下来等</a><a href="8-1.html#c-p8-1-pod-job">Pod 是最小的运行单位，Job 负责把它跑到完成</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><a class="src" href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html" target="_blank" rel="noopener">NVIDIA GPU Operator 文档：Time-Slicing GPUs</a><a class="src" href="https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/" target="_blank" rel="noopener">Kubernetes 文档：Pod Priority and Preemption</a><a class="src" href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination" target="_blank" rel="noopener">Kubernetes 文档：Termination of Pods</a></div>
 </li>
 </ol>
@@ -97,13 +97,13 @@ df -h /dev/shm                     # 共享内存有多大，8.1</pre></div>
 <a class="next" href="9-1.html"><small>下一单元</small>9.1 LLM 推理与服务</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

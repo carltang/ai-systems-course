@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -78,7 +78,7 @@
 <div class="i-detail"><p><strong class="h">逐项对照。</strong></p><table><thead><tr><th></th><th>大模型训练</th><th>强化学习训练（典型情况）</th></tr></thead><tbody><tr><td>模型大小</td><td>几亿到几千亿参数</td><td>常常只有几十万到几千万</td></tr><tr><td>数据从哪来</td><td>存储</td><td>环境仿真 + 策略推理</td></tr><tr><td>等数据</td><td>一般不是主要问题</td><td><strong>常常是最大的瓶颈</strong></td></tr><tr><td>等发令</td><td>大模型里可以忽略</td><td><strong>小网络、小 kernel，很突出</strong></td></tr><tr><td>等计算</td><td>主要矛盾（矩阵乘法）</td><td>通常不是；网络大了才是</td></tr><tr><td>等别的卡</td><td>多机时的主要矛盾</td><td>很多任务一张卡就够</td></tr><tr><td>GPU 利用率</td><td>应该接近满</td><td>低是常态</td></tr><tr><td>衡量吞吐</td><td>token/秒、MFU</td><td>环境步数/秒</td></tr></tbody></table><p><strong class="h">前面哪些单元直接用得上。</strong></p><ul><li>0.2：GPU 利用率低，先分清是系统有问题，还是瓶颈本来就不在 GPU。在强化学习里常常是后者。</li><li>2.3、3.6：小网络的推理是开销受限的。torch.compile、CUDA Graph、把 batch 开大，在这里效果明显。CPU 仿真和 GPU 推理之间的每一次往返都是同步点。</li><li>2.4：环境的并行和 DataLoader 的 worker 是同一类问题：多进程、进程间传数据、CPU 核不够。</li><li>5.1：CPU 仿真很重时，CPU 的核数、NUMA 的位置比 GPU 的型号更重要。</li><li>9.1、9.3：集中式的策略推理就是一个小型的推理服务。</li><li>7.4：训练时间长、进程多，同样需要检查点和容错。actor 的故障比较好处理（少一个只是数据来得慢一点），learner 要有检查点。</li></ul><p><strong class="h">例外：模型很大的强化学习。</strong> 上面说的是“小网络 + 仿真环境”的经典情形。当策略本身是一个大语言模型时（10.4），情况倒过来了：</p><ul><li>采集阶段 = 让大模型生成文本，这是 9.1 的 decode，很贵；</li><li>学习阶段 = 大模型的反向传播，是第 7 部分的分布式训练；</li><li>环境（比如执行代码、检查答案）相对便宜，但可能很慢、耗时不均匀。</li></ul><p>这时的系统是“一个推理集群 + 一个训练集群”的组合，这门课前面九个部分的内容几乎全部用得上。</p><p><strong class="h">一个统一的看法。</strong> 不管是哪种训练，问的都是同样的几个问题：数据从哪来、多快；计算在哪做、被什么限制；各部分之间怎样协调、谁在等谁。<mark>强化学习没有带来新的原理，它只是把 0.1 那条管道的各段重新排了一遍轻重</mark>。这也是这门课从“管道和四种等”讲起的原因：换一个领域，这套问法照样管用。</p></div>
 <p class="i-analogy"><b>打个比方</b>同样是开餐厅，一家是大型中央厨房，食材成车运来，难处在灶台够不够、几个厨房怎么协作；另一家是自己种菜的小馆子，灶台常常闲着，难处在菜长得太慢。经营的道理相通，头疼的地方不同。</p>
 <p class="i-impl">所以排查强化学习训练的性能，用的还是 11.1 的那套办法：先量，再拆，找最大的一段。只是答案多半会落在“等数据”和“等发令”上，而不是矩阵乘法上。</p>
-<div class="i-builds">承接 <a href="10-3.html#c-p10-3-replay">经验回放：把数据存起来，反复用</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a><a href="0-2.html#c-p0-2-util">GPU 利用率量的是“有没有在忙”，不是“忙得值不值”</a><a href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a><a href="2-4.html#c-p2-4-knobs">每个参数调的是管道的哪一站</a></div>
+<div class="i-builds">承接 <a href="10-3.html#c-p10-3-replay">经验回放：把数据存起来，反复用</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a href="0-2.html#c-p0-2-util">GPU 利用率量的是“有没有在忙”，不是“忙得值不值”</a><a href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a><a href="2-4.html#c-p2-4-knobs">每个参数调的是管道的哪一站</a></div>
 <div class="i-builds">后面会用到 <a href="10-4.html#c-p10-4-verifiable">训练推理能力：用可以验证的结果当奖励</a><a href="10-4.html#c-p10-4-when">什么问题适合用强化学习</a></div>
 </li>
 </ol>
@@ -90,13 +90,13 @@
 <a class="next" href="10-4.html"><small>下一单元</small>10.4 业界怎么用强化学习</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

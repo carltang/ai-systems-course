@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -68,7 +68,7 @@ with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
 print(prof.key_averages().table(sort_by="self_cpu_time_total", row_limit=20))</pre><p>（先跑几步预热再采，原因 3.1 会讲。）</p><p><strong class="h">看表的最后几行。</strong> 表尾有 CPU 时间和 CUDA 时间的总计。</p><ul><li>CPU 总时间 ≈ 墙上时间，CUDA 总时间只有它的几分之一：开销受限。</li><li>CUDA 总时间 ≈ 墙上时间：GPU 一直在忙，瓶颈在计算，去第 3、4 部分找办法。</li></ul><p><strong class="h">看每一行。</strong> 按 <code>self_cpu_time_total</code> 排序后，排在前面的是 CPU 上最花时间的算子。留意两类：</p><ul><li>调用次数（<code># of Calls</code>）特别多、每次时间很短的：它们就是“碎”的来源。想想能不能向量化或换成一个大算子。</li><li>名字不是运算、而是 <code>aten::to</code>、<code>aten::item</code>、<code>aten::copy_</code> 这类的：前两个常常意味着数据在 CPU 和 GPU 之间来回搬，或者有隐藏的同步点。<code>.item()</code> 会让 CPU 停下来等 GPU 把之前的任务全部做完，在循环里每步调用它，等于放弃了异步带来的重叠。</li></ul><p><strong class="h">看时间线。</strong></p><pre>prof.export_chrome_trace("trace.json")   # 用 chrome://tracing 或 Perfetto 打开</pre><p>CPU 那几行是密密麻麻的函数调用，GPU 那一行是 kernel。开销受限时，GPU 行是一个个很短的小块，块与块之间的空隙比块本身还宽；点开空隙对应的 CPU 时间，就能看到那段时间 Python 和框架在做什么。</p><p><strong class="h">想知道 Python 层的时间花在哪。</strong> profiler 主要记录的是算子。Python 自身的开销（模型的 <code>forward</code> 里大量的小函数调用、属性访问）可以用 <code>py-spy</code> 这类采样工具看：<code>py-spy top --pid &lt;进程号&gt;</code> 会列出当前最耗时的 Python 函数。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像一个手脚极快的厨师配了一个写单子很慢的服务员：每道菜炒 5 秒，但下一张单子要 20 秒才递进来。厨师再快也没用。</p>
 <p class="i-impl">所以这种情况下换更快的 GPU 没有用。有效的办法是减少单子的数量：加大 batch 让每个算子干更多的活，用融合把多个算子合成一个，或者用 torch.compile 把这层开销整体去掉。</p>
-<div class="i-builds">承接 <a href="2-3.html#c-p2-3-dispatcher">dispatcher 是一张“算子 × 功能”的表，一次调用按优先级逐层往下传</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a><a href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></div>
+<div class="i-builds">承接 <a href="2-3.html#c-p2-3-dispatcher">dispatcher 是一张“算子 × 功能”的表，一次调用按优先级逐层往下传</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></div>
 <div class="i-builds">后面会用到 <a href="2-5.html#c-p2-5-why">逐个算子执行看不到全局，所以做不了跨算子的优化</a><a href="2-5.html#c-p2-5-limits">编译对付的是开销和带宽，不是算力</a><a href="2-6.html#c-4-1-foreach">优化器也会慢：几百个小 kernel，不如几个大 kernel</a><a href="3-6.html#c-p3-6-sync">同步点：只要 CPU 需要 GPU 上的一个具体的值，它就得停下来等</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><a class="src" href="https://horace.io/brrr_intro.html" target="_blank" rel="noopener">Making Deep Learning Go Brrrr（Horace He）：Overhead</a><a class="src" href="https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html" target="_blank" rel="noopener">PyTorch Performance Tuning Guide</a></div>
 </li>
@@ -98,13 +98,13 @@ print(prof.key_averages().table(sort_by="self_cpu_time_total", row_limit=20))</p
 <a class="next" href="2-4.html"><small>下一单元</small>2.4 数据供给</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -68,7 +68,7 @@ def bench(fn, repeat=20):
 <div class="i-detail"><p>Take one computation apart, and its time can fall in only three places:</p><ul><li><strong>Compute</strong>: the arithmetic units are really doing multiplications and additions. The typical example is a large matrix multiplication.</li><li><strong>Bandwidth (memory)</strong>: the arithmetic units are waiting for data to arrive from GPU memory, or for results to be written back. Typical examples are <code>x + 1</code>, ReLU, LayerNorm: each element gets one or two operations, yet the whole tensor must be read once and written once.</li><li><strong>Overhead</strong>: the GPU is not working at all. The Python interpreter is running, the framework is checking shapes and types, the CPU is issuing the next task. The typical example is a small model with small tensors.</li></ul><p><mark>The cures for the three are completely different, and the wrong one does nothing</mark>. A bandwidth-bound kernel, for instance, barely gets faster on a GPU with twice the compute, because it was not using all its compute in the first place; for an overhead-bound small model, optimising matrix multiplications to the limit does nothing, because the time is spent in Python.</p><p>A quick way to tell: double the batch. If the time barely changes, it was overhead-bound (the GPU had lots of idle capacity); if the time nearly doubles too, the GPU was already working at full load, and the bottleneck is compute or bandwidth.</p></div>
 <p class="i-analogy"><b>An analogy</b>A factory with low output: the machines may not be fast enough, the raw materials may not be getting in, or the workers may be filling in forms and sitting in meetings. Upgrading the machines does not solve raw materials stuck on the road.</p>
 <p class="i-impl">So classify before optimising: compute-bound, reduce or speed up the computation (Tensor Cores, lower precision); bandwidth-bound, move less data (operator fusion, data reuse); overhead-bound, reduce the number of kernels and the Python scheduling (CUDA Graphs, torch.compile).</p>
-<div class="i-builds">Builds on <a href="3-1.html#c-2-1-async">Python is only placing orders: the GPU executes asynchronously</a><a href="0-1.html#c-p0-1-waits">&quot;Slow&quot; on the pipeline comes in only four kinds: waiting for data, on compute, for orders, for the other GPUs</a></div>
+<div class="i-builds">Builds on <a href="3-1.html#c-2-1-async">Python is only placing orders: the GPU executes asynchronously</a><a href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a></div>
 <div class="i-builds">Used later in <a href="3-3.html#c-2-3-intensity">Arithmetic intensity: how many operations per byte moved</a><a href="3-4.html#c-2-4-roofline">The roofline: first see which wall you are hitting</a><a href="4-2.html#c-3-5-fusion">Operator fusion: intermediate results never touch memory</a><a href="11-1.html#c-6-2-wait-for-what">First ask &quot;what is it waiting for&quot;, then choose the means</a></div>
 <div class="i-anchors"><span class="i-anchors-label">Sources</span><a class="src" href="https://horace.io/brrr_intro.html" target="_blank" rel="noopener">Making Deep Learning Go Brrrr (Horace He)</a></div>
 </li>
@@ -98,14 +98,14 @@ print(prof.key_averages().table(sort_by="cuda_time_total", row_limit=15))</pre><
 <a class="next" href="3-2.html"><small>Next unit</small>3.2 The first CUDA kernel</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.15</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=40a95b85"></script>
-<script src="../../assets/demos-en.js?v=40a95b85"></script>
-<script src="../../assets/demos.js?v=40a95b85"></script>
-<script src="../../assets/code.js?v=40a95b85"></script>
-<script src="../../assets/motion.js?v=40a95b85"></script>
-<script src="../../assets/theme.js?v=40a95b85"></script>
+<script src="../../assets/reading.js?v=8184b6ce"></script>
+<script src="../../assets/demos-en.js?v=8184b6ce"></script>
+<script src="../../assets/demos.js?v=8184b6ce"></script>
+<script src="../../assets/code.js?v=8184b6ce"></script>
+<script src="../../assets/motion.js?v=8184b6ce"></script>
+<script src="../../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>

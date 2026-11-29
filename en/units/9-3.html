@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -59,7 +59,7 @@
 <div class="i-detail"><p><strong class="h">The differences between the two phases</strong> (9.1).</p><table><thead><tr><th></th><th>prefill</th><th>decode</th></tr></thead><tbody><tr><td>Processes at once</td><td>All positions of the prompt (hundreds to tens of thousands)</td><td>1 position per request</td></tr><tr><td>Computation</td><td>Large matrix times large matrix</td><td>Matrix times vector (matrix times small matrix once batched)</td></tr><tr><td>Bottleneck</td><td>Compute</td><td>Memory bandwidth</td></tr><tr><td>Metric it affects</td><td>Time to first token</td><td>Time per token</td></tr></tbody></table><p><strong class="h">How the interference happens.</strong> Suppose a batch has 30 requests in decode, 20 milliseconds per step. Then a new request arrives with a 4000-token prompt. Merge its prefill into the next step: this step has to process 30 + 4000 positions, which may take 300 milliseconds. Those 30 users wait 300 milliseconds for this one token, and the output visibly stutters. The more often requests arrive and the longer the prompts, the more of these stutters.</p><p>Conversely, if prefill is made to wait to protect decode, new requests' time to first token becomes very long.</p><p><strong class="h">Remedy one: chunked prefill.</strong> Sarathi-Serve's approach: instead of doing all 4000 positions at once, do only one chunk of them per step (say 512), executed together with the decode requests. Each step's workload has a ceiling (a "token budget"), so each step's time is under control. The new request's prefill is completed spread over seven or eight steps, and in each step the decode requests wait only a little longer.</p><p>This works mathematically because the positions of a prefill have only one kind of relationship, "later ones depend on earlier ones" (the causal mask of 1.4): compute the first 512, store their K and V in the cache, then compute the next 512, and the result is the same as computing it all at once.</p><p>The chunk size is a knob: smaller means less interference with decode, but prefill drags on longer and the total overhead is somewhat larger; larger, the opposite.</p><p><strong class="h">Remedy two: disaggregated deployment.</strong> DistServe's approach: use two groups of GPUs, one doing only prefill, the other only decode. A request first has its prompt processed on a prefill machine, then the resulting KV cache is sent to a decode machine to continue generating.</p><ul><li>The two phases do not interfere at all.</li><li>The two groups of machines can each be configured and scheduled for their own bottleneck: the prefill side optimised for compute, with smaller batches to protect time to first token; the decode side with large batches to raise throughput.</li><li>The cost is sending the KV cache between machines (9.1 worked out its size, which can be hundreds of MB to several GB), which needs a fast enough network; and the ratio of the two groups has to match the actual load.</li></ul><p><strong class="h">This is an old problem from 0.1 in a new setting.</strong> 4.1 said the same operator "is waiting for different things" in training and inference. Here it goes further: the two phases of the same request are waiting for different things. <mark>Force what is waiting on compute together with what is waiting for bandwidth, and neither is served well</mark>. First tell what each is waiting for, then decide how to arrange them.</p></div>
 <p class="i-analogy"><b>An analogy</b>Like a checkout lane: the people ahead are each buying one bottle of water, a few seconds each; suddenly someone arrives pushing a trolley piled full. Everyone behind with their bottle of water is stuck behind them.</p>
 <p class="i-impl">So continuous batching cannot &quot;admit everyone who comes&quot;. There are two main remedies: cut a long prefill into small chunks and do only one chunk per step; or simply use different GPUs for prefill and decode.</p>
-<div class="i-builds">Builds on <a href="9-3.html#c-p9-3-continuous">Continuous batching: requests enter as they arrive and leave when done</a><a href="9-1.html#c-6-1-prefill-decode">Prefill is limited by compute, decode by bandwidth</a><a href="1-4.html#c-1-3-causal">The causal mask: training processes a whole text in parallel, generation goes word by word</a><a href="0-1.html#c-p0-1-waits">&quot;Slow&quot; on the pipeline comes in only four kinds: waiting for data, on compute, for orders, for the other GPUs</a></div>
+<div class="i-builds">Builds on <a href="9-3.html#c-p9-3-continuous">Continuous batching: requests enter as they arrive and leave when done</a><a href="9-1.html#c-6-1-prefill-decode">Prefill is limited by compute, decode by bandwidth</a><a href="1-4.html#c-1-3-causal">The causal mask: training processes a whole text in parallel, generation goes word by word</a><a href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a></div>
 <div class="i-builds">Used later in <a href="9-3.html#c-p9-3-scheduling">Scheduling is trading off between throughput and latency</a></div>
 <div class="i-anchors"><span class="i-anchors-label">Sources</span><a class="src" href="https://www.usenix.org/system/files/osdi24-agrawal.pdf" target="_blank" rel="noopener">Sarathi-Serve paper (OSDI 2024): chunked prefill</a><a class="src" href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener">DistServe paper: separating prefill and decode</a></div>
 </li>
@@ -90,14 +90,14 @@
 <a class="next" href="10-1.html"><small>Next unit</small>10.1 What reinforcement learning is</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.15</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=40a95b85"></script>
-<script src="../../assets/demos-en.js?v=40a95b85"></script>
-<script src="../../assets/demos.js?v=40a95b85"></script>
-<script src="../../assets/code.js?v=40a95b85"></script>
-<script src="../../assets/motion.js?v=40a95b85"></script>
-<script src="../../assets/theme.js?v=40a95b85"></script>
+<script src="../../assets/reading.js?v=8184b6ce"></script>
+<script src="../../assets/demos-en.js?v=8184b6ce"></script>
+<script src="../../assets/demos.js?v=8184b6ce"></script>
+<script src="../../assets/code.js?v=8184b6ce"></script>
+<script src="../../assets/motion.js?v=8184b6ce"></script>
+<script src="../../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>

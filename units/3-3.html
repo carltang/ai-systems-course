@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -35,7 +35,7 @@
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
 <li class="icard" id="c-2-3-warp"><h3><span class="i-num">1</span>warp：32 个线程听同一个口令</h3>
 <p class="i-essence">block 被分到 SM 上之后，再切成每 32 个线程一组的 warp。一个 warp 的 32 个线程在同一时刻执行同一条指令，只是数据不同。warp 才是 GPU 真正调度的单位。</p>
-<div class="i-detail"><p>GPU 的核心由若干个 SM（streaming multiprocessor）组成，一个 block 会被整个分配给某一个 SM 执行。</p><p>SM 并不是给每个线程配一套独立的控制电路。它把 block 里的线程按编号每 32 个分成一组，叫一个 warp：0–31 号是第一个 warp，32–63 号是第二个，以此类推。一个 warp 共用一个取指令、译码的控制单元，所以 32 个线程在同一时刻执行的是<strong>同一条指令</strong>，只是各自操作各自的数据。</p><p>这是 3.1 那条设计思路的具体体现：控制逻辑 32 个线程分摊一份，省下的面积都用来做运算。</p><p>由此得到两个直接的结论。第一，block 大小取 32 的倍数：如果一个 block 有 40 个线程，第二个 warp 只有 8 个线程在干活，另外 24 个位置空着，硬件却照样为它花时间。第二，写 kernel 时要以 warp 为单位思考性能：<mark>同一个 warp 的 32 个线程做的事越一致、访问的数据越挨着，效率越高</mark>。后面的合并访存和分支发散，都是这句话的展开。</p></div>
+<div class="i-detail"><p>GPU 的核心由若干个 SM（streaming multiprocessor）组成，一个 block 会被整个分配给某一个 SM 执行。</p><p>SM 并不是给每个线程配一套独立的控制电路。它把 block 里的线程按编号每 32 个分成一组，叫一个 warp：0–31 号是第一个 warp，32–63 号是第二个，以此类推。一个 warp 共用一个取指令、译码的控制单元，所以 32 个线程在同一时刻执行的是<strong>同一条指令</strong>，只是各自操作各自的数据。</p><p>这是 3.1 那条设计思路的具体体现：控制逻辑 32 个线程分摊一份，省下的面积都用来做运算。</p><p>由此得到两个直接的结论。第一，block 的线程数最好取 32 的倍数：如果一个 block 有 40 个线程，第二个 warp 只有 8 个线程在干活，另外 24 个位置空着，硬件却照样为它花时间。至于取 128、256 还是 512，没有一个固定的最好值：block 越大，占的寄存器和共享内存越多，一个 SM 上能同时驻留的 block 就越少，后面讲占用率时会算这笔账，最终要靠实测来定。第二，写 kernel 时要以 warp 为单位思考性能：<mark>同一个 warp 的 32 个线程做的事越一致、访问的数据越挨着，效率越高</mark>。后面的合并访存和分支发散，都是这句话的展开。</p></div>
 <p class="i-analogy"><b>打个比方</b>像军训方阵：教官喊一次口令，一排 32 个人同时做同一个动作。</p>
 <p class="i-impl">所以 block 大小取 32 的倍数，不浪费半排人；同一个 warp 里要是有人得做不同的动作，就只能分批做（见 3.4 的分支发散）。</p>
 <div class="i-builds">承接 <a href="3-2.html#c-2-2-independent-blocks">块与块互不等待，所以同一个程序能在大卡小卡上都跑</a></div>
@@ -109,13 +109,13 @@ __global__ void matmul_tiled(float* A, float* B, float* C, int n) {
 <a class="next" href="3-4.html"><small>下一单元</small>3.4 CUDA 性能清单</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

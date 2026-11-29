@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -38,7 +38,7 @@
 <div class="i-detail"><p><strong class="h">即时执行的好处。</strong> 模型就是一段普通的 Python：可以用 <code>if</code>、<code>for</code>，可以在任何一行打断点、打印中间结果，报错时调用栈指向你自己写的那一行。这是 PyTorch 好用的主要原因。</p><p><strong class="h">它看不到什么。</strong> 考虑 <code>y = gelu(x + b)</code>。即时执行时：</p><ul><li>先执行加法：读 x 和 b，把结果写进一个新分配的临时张量。</li><li>再执行 gelu：读那个临时张量，把结果写进 y。</li></ul><p>加法执行时，框架不知道它的结果马上要被 gelu 用、而且只用这一次。所以它只能老老实实地把结果写回显存。如果能同时看到这两步，就可以生成一个 kernel：读 x 和 b，在寄存器里加完直接算 gelu，只写一次 y。中间结果根本不落地。这叫<strong>融合</strong>，4.2 细讲。</p><p>看到全局才能做的事还有：</p><ul><li>省掉 Python 和 dispatcher 的开销：一整段计算只进一次 C++，而不是每个算子进一次。</li><li>提前规划显存：知道每个中间结果什么时候不再需要，可以复用它的空间。</li><li>消掉重复的计算，把能提前算好的常量算好。</li></ul><p><strong class="h">以前的办法为什么不够好。</strong> 要看到全局，得先拿到“整段计算的图”。PyTorch 以前有两种办法，PyTorch 2 的论文把它们的问题讲得很清楚：</p><ul><li>追踪（trace）：拿一个样例输入跑一遍，记下执行过的算子。问题是它只记下了这一次走过的路，Python 里的 <code>if</code> 走的是哪个分支、循环了几次，都被固定死了，换个输入可能悄悄算错。</li><li>脚本化（script）：把 Python 代码当成一种受限的语言来编译。问题是很多正常的 Python 写法它不支持，用户得改写模型。</li></ul><p>两者的共同点是：遇到处理不了的情况，要么出错，要么要求你改代码。</p><p><strong class="h">torch.compile 的思路。</strong> 不要求把整个模型都变成图。能抓成图的部分就抓下来编译；抓不了的地方，退回让普通的 Python 解释器执行，过了这一段再继续抓。<mark>最坏的情况只是没有加速，而不是出错</mark>。下一节讲它是怎么做到的。</p></div>
 <p class="i-analogy"><b>打个比方</b>像一个逐句翻译的同声传译：听一句译一句，快，灵活，但没法调整语序、合并重复的话。要译得精炼，得先看到整段。</p>
 <p class="i-impl">所以即时执行换来的是灵活和好调试，代价是两样东西：每个算子都要付一次固定开销（2.3），以及相邻算子之间多余的显存读写。torch.compile 的目的就是在不放弃 Python 写法的前提下，把这两样拿回来。</p>
-<div class="i-builds">承接 <a href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a></div>
+<div class="i-builds">承接 <a href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></div>
 <div class="i-builds">后面会用到 <a href="2-5.html#c-3-5-dynamo-inductor">torch.compile 两步走：先抓图，再生成 kernel</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><span class="src">PyTorch 2 论文 第 2 页 引言：即时执行的局限</span><span class="src">PyTorch 2 论文 第 3 页 §2 以往的图捕获方式</span><span class="src">Accelerate 第 3 章 编译模型</span></div>
 </li>
@@ -98,7 +98,7 @@ explanation = torch._dynamo.explain(model)(example_input)
 print(explanation)</pre><p>它报告这个函数被切成了几张图、有几个断点、各自的原因。理想情况是一张图、零个断点。</p><p><strong class="h">二分法。</strong> 怀疑编译导致了错误的结果或崩溃时，可以逐层关掉来定位：把后端换成一个什么都不做的（<code>torch.compile(model, backend="eager")</code>），这时只有 TorchDynamo 在工作。问题还在，就出在抓图这一层；问题消失，就出在后面两层。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像请一位效率顾问优化工厂：他能砍掉重复的手续、合并可以一起做的工序，但没法让机床本身转得更快。</p>
 <p class="i-impl">所以用之前先想清楚自己的瓶颈是哪一类（0.1 的四种“等”）；用之后要量，而不是默认它有效。它还有自己的代价：第一次调用要等编译，调试也更难。</p>
-<div class="i-builds">承接 <a href="2-5.html#c-p2-5-aot">AOTAutograd：把反向的图也提前拿到</a><a href="2-5.html#c-3-5-graph-break">图断点：编译器看不懂的地方，融合就断了</a><a href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a></div>
+<div class="i-builds">承接 <a href="2-5.html#c-p2-5-aot">AOTAutograd：把反向的图也提前拿到</a><a href="2-5.html#c-3-5-graph-break">图断点：编译器看不懂的地方，融合就断了</a><a href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></div>
 <div class="i-builds">后面会用到 <a href="3-6.html#c-p3-6-graphs">CUDA Graph：把一串 kernel 的启动录下来，以后一次重放</a><a href="11-1.html#c-p11-1-case-single">案例一：单卡训练，GPU 利用率只有四成</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><span class="src">PyTorch 2 论文 第 2 页 摘要里的加速数字</span><span class="src">PyTorch 2 论文 第 8 页 §4 TorchInductor</span><span class="src">PyTorch 2 论文 第 13 页 实验：图捕获的开销与加速</span><a class="src" href="https://docs.pytorch.org/docs/stable/generated/torch.compile.html" target="_blank" rel="noopener">PyTorch 文档：torch.compile</a></div>
 </li>
@@ -111,13 +111,13 @@ print(explanation)</pre><p>它报告这个函数被切成了几张图、有几�
 <a class="next" href="2-6.html"><small>下一单元</small>2.6 混合精度与单卡训练加速</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

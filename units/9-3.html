@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -58,7 +58,7 @@
 <div class="i-detail"><p><strong class="h">两个阶段的差别</strong>（9.1）。</p><table><thead><tr><th></th><th>prefill</th><th>decode</th></tr></thead><tbody><tr><td>一次处理</td><td>提示词的所有位置（几百到几万个）</td><td>每个请求 1 个位置</td></tr><tr><td>运算</td><td>大矩阵乘大矩阵</td><td>矩阵乘向量（批起来后是矩阵乘小矩阵）</td></tr><tr><td>瓶颈</td><td>算力</td><td>显存带宽</td></tr><tr><td>影响的指标</td><td>首 token 延迟</td><td>每 token 延迟</td></tr></tbody></table><p><strong class="h">干扰是怎么发生的。</strong> 设 batch 里有 30 个请求在 decode，每一步 20 毫秒。这时来了一个带 4000 个 token 提示词的新请求。把它的 prefill 并进下一步：这一步要处理 30 + 4000 个位置，可能要 300 毫秒。那 30 个用户的这一个 token 就等了 300 毫秒，输出明显地卡了一下。请求来得越频繁、提示词越长，这种卡顿越多。</p><p>反过来，如果为了保护 decode 而让 prefill 一直等，新请求的首 token 延迟又会变得很长。</p><p><strong class="h">解法一：分块 prefill。</strong> Sarathi-Serve 的做法：不一次做完 4000 个位置，每一步只做其中一块（比如 512 个），和 decode 的请求一起执行。每一步的工作量有一个上限（一个“token 预算”），所以每一步的时间是可控的。那个新请求的 prefill 分散在七八步里完成，每一步里 decode 的请求只多等一点。</p><p>这在数学上是可行的，因为 prefill 的各个位置之间只有“后面的依赖前面的”这一种关系（1.4 的因果掩码）：先算前 512 个，把它们的 K、V 存进缓存，再算接下来的 512 个，结果和一次算完相同。</p><p>块的大小是一个旋钮：小了，对 decode 的干扰小，但 prefill 拖得久、总的开销也大一些；大了，正相反。</p><p><strong class="h">解法二：分离部署。</strong> DistServe 的做法：用两组 GPU，一组只做 prefill，另一组只做 decode。一个请求先在 prefill 的机器上处理完提示词，再把得到的 KV cache 传给 decode 的机器继续生成。</p><ul><li>两个阶段完全不干扰。</li><li>两组机器可以各自按自己的瓶颈来配置和调度：prefill 那边按算力优化、batch 小一些以保证首 token 延迟；decode 那边把 batch 开大以提高吞吐。</li><li>代价是要在机器之间传 KV cache（9.1 算过它的大小，可以有几百 MB 到几 GB），需要足够快的网络；以及两组机器的比例要和实际的负载匹配。</li></ul><p><strong class="h">这是 0.1 的老问题换了一个场景。</strong> 4.1 说同一个算子在训练和推理时“在等不同的东西”。这里更进一步：同一个请求的两个阶段在等不同的东西。<mark>把在等算力的和在等带宽的硬放在一起，谁都用不好</mark>。先分清它们在等什么，再决定怎么安排。</p></div>
 <p class="i-analogy"><b>打个比方</b>像一条收银通道：前面的人每人只买一瓶水，几秒一个；突然来了一个推着满满一车货的人。后面买水的人全都被他卡住了。</p>
 <p class="i-impl">所以连续批处理不能“来者不拒”。两种主要的解法：把长的 prefill 切成小块，每一步只做一块；或者干脆用不同的 GPU 分别做 prefill 和 decode。</p>
-<div class="i-builds">承接 <a href="9-3.html#c-p9-3-continuous">连续批处理：请求随到随进，做完就走</a><a href="9-1.html#c-6-1-prefill-decode">prefill 受算力限制，decode 受带宽限制</a><a href="1-4.html#c-1-3-causal">因果掩码：训练时整段并行，生成时一词一词</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a></div>
+<div class="i-builds">承接 <a href="9-3.html#c-p9-3-continuous">连续批处理：请求随到随进，做完就走</a><a href="9-1.html#c-6-1-prefill-decode">prefill 受算力限制，decode 受带宽限制</a><a href="1-4.html#c-1-3-causal">因果掩码：训练时整段并行，生成时一词一词</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></div>
 <div class="i-builds">后面会用到 <a href="9-3.html#c-p9-3-scheduling">调度是在吞吐和延迟之间做取舍</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><a class="src" href="https://www.usenix.org/system/files/osdi24-agrawal.pdf" target="_blank" rel="noopener">Sarathi-Serve 论文（OSDI 2024）：分块 prefill</a><a class="src" href="https://arxiv.org/abs/2401.09670" target="_blank" rel="noopener">DistServe 论文：prefill 与 decode 分离</a></div>
 </li>
@@ -90,13 +90,13 @@
 <a class="next" href="10-1.html"><small>下一单元</small>10.1 强化学习是什么</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

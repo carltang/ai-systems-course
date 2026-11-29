@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -44,7 +44,7 @@
 </li>
 <li class="i-lead">连接建好了。现在来了一次 all-reduce 的调用，NCCL 首先要决定：用多少“人手”来搬。</li>
 <li class="icard" id="c-p6-2-channels"><h3><span class="i-num">2</span>通道：把一次操作切成几路并行，每一路占用 GPU 的一个计算单元</h3>
-<p class="i-essence">搬数据、做加法的是 GPU 上的 kernel。只用一个计算单元（SM）来做，既喂不满 NVLink 或网卡，也浪费了其他计算单元。所以 NCCL 把每次操作的数据切成几份，每份交给一个“通道”；每个通道是 kernel 里的一个 block，各占一个 SM，并行工作。</p>
+<p class="i-essence">搬数据、做加法的是 GPU 上的 kernel。只用一个计算单元（SM）来做，既喂不满 NVLink 或网卡，也浪费了其他计算单元。所以 NCCL 把每次操作的数据切成几份，每份交给一个“通道”；每个通道由 kernel 里的一个 block 负责，GPU 把这些 block 分到不同的 SM 上同时运行，所以通道越多，通常占用的 SM 也越多。</p>
 <div class="i-detail"><p><strong class="h">为什么要并行。</strong> 集合通信在 GPU 上是一个 kernel：从发送缓冲区读数据，必要时和本地数据相加，写到接收缓冲区或中转缓冲区。这是纯粹的搬运和逐元素运算，受带宽限制。一个 SM 能驱动的带宽是有限的，远小于一组 NVLink 或一块高速网卡的带宽。</p><p><strong class="h">通道是什么。</strong> 每个通道负责输入数据的一段连续区域，互不重叠。在 CUDA 的层次上（3.2 讲过 grid 和 block）：</p><ul><li>NCCL 的 kernel 启动时，grid 的大小就是通道数。</li><li>每个 block 对应一个通道，跑在一个 SM 上。</li><li>block 内部按 warp 分工：头两个 warp 负责把这次操作需要的信息装进共享内存，其余的 warp 负责搬数据和做运算。</li></ul><p>每个通道还各有一份自己的环或树，所以不同的通道可以走不同的链路。在一台有多块网卡的机器上，各个通道可以从不同的网卡出去，把几块网卡都用上。</p><p><strong class="h">通道里的数据怎么流。</strong> 每个通道有一块固定大小的中转缓冲区（Simple 协议下默认 4 MiB），分成 8 格。数据一块一块地流过这些格子：有的格子正在被 kernel 写入，有的在等网卡发走，有的正在网络上，有的已经可以被对端读取。这样发送、传输、接收是流水线式重叠进行的，而不是“整批发完再处理下一批”。这是 0.1 里“用别的活把等待填满”在通信内部的样子。</p><p><strong class="h">通道数的权衡。</strong></p><ul><li>太少：GPU 这一侧成为瓶颈，链路喂不满。</li><li>太多：每个通道分到的数据块变小。跨机传输时，如果每次交给网卡的块小于中转缓冲区的一格（512 KiB），网卡就在发一个个没装满的块，传输效率下降。所以消息小的时候，NCCL 会主动减少通道数。</li><li>还有一个容易忽略的代价：<mark>通道占用的 SM 是从训练的计算那里拿走的</mark>。通信和计算重叠进行时（7.1），它们在抢同一批 SM。</li></ul><p>NCCL 在初始化时按拓扑建好一批通道，每次操作再根据消息大小和所选的算法、协议决定实际用几个。这些都由它内部的调优模型决定，官方不建议手动设置。</p></div>
 <p class="i-analogy"><b>打个比方</b>像搬家时一条传送带不够快，就并排开几条，每条负责一部分箱子。但传送带不是越多越好：箱子太少时，每条带上稀稀拉拉，反而不划算。</p>
 <p class="i-impl">所以通道数是一个权衡：多了，GPU 这一侧并行度高、能同时用上多块网卡；但每个通道分到的数据变少，网络传输的效率下降，还要从训练的计算那里抢走更多的 SM。</p>
@@ -92,13 +92,13 @@
 <a class="next" href="6-3.html"><small>下一单元</small>6.3 通信的测量与排查</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

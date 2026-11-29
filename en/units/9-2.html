@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -48,7 +48,7 @@
 <div class="i-detail"><p><strong class="h">Back to 4.1's estimate.</strong> The ceiling on a single request's decode speed ≈ memory bandwidth ÷ bytes of model weights. For each token generated, all the weights are read once from GPU memory.</p><p>Quantise the weights from 16 bits to 4, and the bytes become a quarter, so this ceiling becomes four times higher. A 7B model drops from 14 GB to about 3.5 GB, and on a 1 TB/s GPU the theoretical ceiling rises from 70 tokens a second to 280.</p><p><strong class="h">Does dequantising take time.</strong> What is stored is 4-bit integers, and for computing they have to become floating point again (multiplied by the scale factor). This step happens inside the kernel: threads read the packed integers from GPU memory, unpack them in registers, multiply by the scale factor, and go straight on to the matrix-vector computation.</p><p>This little extra computation is done in registers, without touching GPU memory. And decode is bandwidth-limited, with the arithmetic units sitting idle anyway (4.1). So the extra computation takes almost no time. This is the pattern from 4.2: for bandwidth-limited operations, computing a little more to move a little less is worth it.</p><p><strong class="h">The benefit for memory.</strong> With weights taking less room, the memory freed can go to the KV cache, so the same GPU holds more concurrent requests (9.1). On devices without much memory (personal computers, phones), quantisation is often the precondition for "can it run at all".</p><p><strong class="h">When it does not help much.</strong></p><ul><li><em>Large-batch serving.</em> As 9.1 said, once the batch is large the bottleneck moves from bandwidth to compute. Then each step's time is mainly computation, reading the weights is only a small part, and making the weights smaller brings little speed gain (the memory benefit remains). To speed up in the compute-limited range, what is needed is for the matrix multiplication itself to be computed at lower precision (below).</li><li><em>Prefill.</em> Likewise, prefill is compute-limited.</li></ul><p><strong class="h">Two different kinds of "low precision".</strong></p><table><thead><tr><th></th><th>Weights only (e.g. W4A16)</th><th>Weights and activations (e.g. W8A8)</th></tr></thead><tbody><tr><td>Storage</td><td>Weights in 4 bits</td><td>Weights and activations in 8 bits</td></tr><tr><td>Computation</td><td>Dequantised to 16-bit floating point, then computed</td><td>Matrix multiplication done directly in 8-bit integers or 8-bit floating point</td></tr><tr><td>Saves</td><td>Bandwidth, memory</td><td>Bandwidth, memory, and compute too</td></tr><tr><td>Best for</td><td>Decode for a single user or small batches</td><td>Large batches, compute-limited situations</td></tr><tr><td>Difficulty</td><td>Low</td><td>High (next card)</td></tr></tbody></table><p>The second lets Tensor Cores do more multiply-adds in the same time (4.5 said they support 8-bit inputs), so it works for compute-limited situations too. But it requires the activations to be quantised as well, which is much harder than quantising weights.</p><p><strong class="h">The way to judge is the same as ever.</strong> First ask what the bottleneck is waiting for. <mark>Waiting for memory bandwidth: quantising only the weights works, and is simple</mark>. Waiting on compute: quantisation has to reach the computation itself. The four waits of 0.1, used once again.</p></div>
 <p class="i-analogy"><b>An analogy</b>Like compressing and packing goods: transport gets much faster, and unpacking takes a little more effort.</p>
 <p class="i-impl">So quantising only the weights (W4A16) gives the most obvious speed-up for single-user generation; for large batches and compute-limited situations, the gain has to come from int8 or fp8 matrix multiplication itself being faster.</p>
-<div class="i-builds">Builds on <a href="4-1.html#c-3-1-decode-matvec">When generating one word, matrix multiplication degenerates into matrix times vector</a><a href="9-2.html#c-4-2-ruler">Quantisation is switching to a ruler with coarser markings</a><a href="4-2.html#c-p4-2-backward">Fusion in training: what about fused-away intermediate results the backward pass needs</a><a href="0-1.html#c-p0-1-waits">&quot;Slow&quot; on the pipeline comes in only four kinds: waiting for data, on compute, for orders, for the other GPUs</a></div>
+<div class="i-builds">Builds on <a href="4-1.html#c-3-1-decode-matvec">When generating one word, matrix multiplication degenerates into matrix times vector</a><a href="9-2.html#c-4-2-ruler">Quantisation is switching to a ruler with coarser markings</a><a href="4-2.html#c-p4-2-backward">Fusion in training: what about fused-away intermediate results the backward pass needs</a><a href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a></div>
 <div class="i-anchors"><span class="i-anchors-label">Sources</span><span class="src">CUDA for LLMs chapter 9: the gain comes from moving fewer bytes</span></div>
 </li>
 <li class="i-lead">The table in the previous card said &quot;quantising both weights and activations&quot; is hard. The difficulty is in the activations.</li>
@@ -68,14 +68,14 @@
 <a class="next" href="9-3.html"><small>Next unit</small>9.3 Inference engines: batching, memory and scheduling</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.15</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=40a95b85"></script>
-<script src="../../assets/demos-en.js?v=40a95b85"></script>
-<script src="../../assets/demos.js?v=40a95b85"></script>
-<script src="../../assets/code.js?v=40a95b85"></script>
-<script src="../../assets/motion.js?v=40a95b85"></script>
-<script src="../../assets/theme.js?v=40a95b85"></script>
+<script src="../../assets/reading.js?v=8184b6ce"></script>
+<script src="../../assets/demos-en.js?v=8184b6ce"></script>
+<script src="../../assets/demos.js?v=8184b6ce"></script>
+<script src="../../assets/code.js?v=8184b6ce"></script>
+<script src="../../assets/motion.js?v=8184b6ce"></script>
+<script src="../../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>

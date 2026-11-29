@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -88,7 +88,7 @@ ib_write_bw -d &lt;设备&gt; -a &lt;对端地址&gt;
 ib_write_lat -d &lt;设备&gt; &lt;对端地址&gt;</pre><p><code>ib_write_bw</code> 量的是“裸”的 RDMA 带宽，不经过 NCCL 和框架。它达不到网卡的标称速率，问题就在网络这一层，不用往上查。它还可以加 <code>--use_cuda=&lt;gpu 编号&gt;</code> 直接用显存做缓冲区，顺便验证 GPUDirect RDMA 这条路。</p><p><strong class="h">第四步：RDMA 层的重传。</strong></p><pre>rdma statistic</pre><p>测试期间留意序号错误、超时这类计数器有没有增长，它们说明发生了重传。</p><p><strong class="h">整张网的体检</strong>用 <code>ibdiagnet</code>，它会遍历所有交换机和链路，报告错误率高的链路、降速的链路和路由问题。这通常由管理集群的人来跑。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像地铁站的限流：站台满了，闸机就不再放人进来。人会在闸机外排队，但不会有人被挤下站台。</p>
 <p class="i-impl">所以 InfiniBand 上拥塞的表现不是丢包，而是“等”。排查时看的不是丢包率，而是链路上的等待计数和物理层的错误计数。</p>
-<div class="i-builds">承接 <a href="5-2.html#c-p5-2-one-sided">RDMA write：直接写进对方的内存，对方的 CPU 不需要知道</a><a href="0-1.html#c-p0-1-waits">管道上的“慢”只有四种：等数据、等计算、等发令、等别的卡</a></div>
+<div class="i-builds">承接 <a href="5-2.html#c-p5-2-one-sided">RDMA write：直接写进对方的内存，对方的 CPU 不需要知道</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></div>
 <div class="i-builds">后面会用到 <a href="5-2.html#c-p5-2-roce">RoCE：把同一套传输搬到以太网上，再想办法让以太网不丢包</a><a href="5-3.html#c-p5-3-congestion">不丢包的代价：拥塞会沿着链路往回传，一处慢会拖慢一片</a><a href="6-3.html#c-p6-3-layers">分层排除，自下而上：链路 → 裸 RDMA → NCCL → 框架</a></div>
 <div class="i-anchors"><span class="i-anchors-label">出处</span><span class="src">RDMA 编程手册 §2.5 子网管理器与交换机</span><a class="src" href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html" target="_blank" rel="noopener">NCCL 用户指南：Networking Troubleshooting</a><span class="src">ibdiagnet 手册 误码率与链路健康检查</span><span class="src">ibdiagnet 手册 用 xmit_wait 评估拥塞</span></div>
 </li>
@@ -120,13 +120,13 @@ ib_write_lat -d &lt;设备&gt; &lt;对端地址&gt;</pre><p><code>ib_write_bw</c
 <a class="next" href="5-3.html"><small>下一单元</small>5.3 集群网络：拓扑、流量与拥塞</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.15 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=40a95b85"></script>
-<script src="../assets/demos.js?v=40a95b85"></script>
-<script src="../assets/code.js?v=40a95b85"></script>
-<script src="../assets/motion.js?v=40a95b85"></script>
-<script src="../assets/theme.js?v=40a95b85"></script>
+<script src="../assets/reading.js?v=8184b6ce"></script>
+<script src="../assets/demos.js?v=8184b6ce"></script>
+<script src="../assets/code.js?v=8184b6ce"></script>
+<script src="../assets/motion.js?v=8184b6ce"></script>
+<script src="../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=40a95b85">
+<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
 </head>
 <body>
 <main class="main">
@@ -45,7 +45,7 @@
 </li>
 <li class="i-lead">The connections are in place. Now a call to all-reduce comes in, and the first thing NCCL has to decide is how many &quot;hands&quot; to use for the moving.</li>
 <li class="icard" id="c-p6-2-channels"><h3><span class="i-num">2</span>Channels: one operation cut into several parallel streams, each taking one of the GPU&#x27;s compute units</h3>
-<p class="i-essence">What moves the data and does the additions is a kernel on the GPU. Doing it with a single compute unit (SM) neither keeps NVLink or the network card busy nor uses the other compute units. So NCCL cuts each operation&#x27;s data into several parts and hands each part to a &quot;channel&quot;; each channel is a block in the kernel, taking one SM, all working in parallel.</p>
+<p class="i-essence">What moves the data and does the additions is a kernel on the GPU. Doing it with a single compute unit (SM) neither keeps NVLink or the network card busy nor uses the other compute units. So NCCL cuts each operation&#x27;s data into several parts and hands each part to a &quot;channel&quot;; each channel is handled by one block of the kernel, and the GPU places these blocks on different SMs to run at the same time, so more channels usually take more SMs.</p>
 <div class="i-detail"><p><strong class="h">Why parallelise.</strong> On the GPU, collective communication is a kernel: read data from the send buffer, add it to local data where needed, and write it to the receive buffer or a staging buffer. It is pure moving and element-wise arithmetic, limited by bandwidth. The bandwidth one SM can drive is limited, far less than a set of NVLinks or a fast network card.</p><p><strong class="h">What a channel is.</strong> Each channel is responsible for one contiguous, non-overlapping stretch of the input data. At the level of CUDA (3.2 covered grids and blocks):</p><ul><li>When NCCL's kernel launches, the size of the grid is the number of channels.</li><li>Each block corresponds to one channel, running on one SM.</li><li>Inside a block the work is divided by warp: the first two warps load the information this operation needs into shared memory, and the remaining warps move data and do the arithmetic.</li></ul><p>Each channel also has its own copy of the ring or tree, so different channels can take different links. On a machine with several network cards, the channels can leave through different cards, putting all of them to use.</p><p><strong class="h">How data flows in a channel.</strong> Each channel has a fixed-size staging buffer (4 MiB by default under the Simple protocol), divided into 8 slots. Data flows through these slots chunk by chunk: some slots are being written by the kernel, some are waiting for the network card to send them, some are on the network, some can already be read by the other end. So sending, transfer and receiving overlap like a pipeline, instead of "send a whole batch, then deal with the next". This is "fill the waiting with other work" from 0.1, as it looks inside communication.</p><p><strong class="h">The trade-off in the number of channels.</strong></p><ul><li>Too few: the GPU side becomes the bottleneck and the links are not kept busy.</li><li>Too many: each channel gets smaller chunks of data. In cross-machine transfers, if each chunk handed to the network card is smaller than one slot of the staging buffer (512 KiB), the card is sending chunks that are not full, and transfer efficiency drops. So for small messages, NCCL actively reduces the number of channels.</li><li>One more cost that is easy to overlook: <mark>the SMs the channels occupy are taken away from training's computation</mark>. When communication and computation overlap (7.1), they compete for the same SMs.</li></ul><p>At initialisation NCCL builds a set of channels according to the topology, and for each operation decides how many to actually use from the message size and the chosen algorithm and protocol. All of this is decided by its internal tuning model, and the official advice is not to set it by hand.</p></div>
 <p class="i-analogy"><b>An analogy</b>Like moving house: when one conveyor belt is not fast enough, run several side by side, each carrying part of the boxes. But more belts are not always better: with too few boxes, each belt carries only a sparse few, and it is not worth it.</p>
 <p class="i-impl">So the number of channels is a trade-off: more gives the GPU side more parallelism and can use several network cards at once; but each channel gets less data, network transfers become less efficient, and more SMs are taken from training&#x27;s computation.</p>
@@ -92,14 +92,14 @@
 <a class="next" href="6-3.html"><small>Next unit</small>6.3 Measuring and troubleshooting communication</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.15</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=40a95b85"></script>
-<script src="../../assets/demos-en.js?v=40a95b85"></script>
-<script src="../../assets/demos.js?v=40a95b85"></script>
-<script src="../../assets/code.js?v=40a95b85"></script>
-<script src="../../assets/motion.js?v=40a95b85"></script>
-<script src="../../assets/theme.js?v=40a95b85"></script>
+<script src="../../assets/reading.js?v=8184b6ce"></script>
+<script src="../../assets/demos-en.js?v=8184b6ce"></script>
+<script src="../../assets/demos.js?v=8184b6ce"></script>
+<script src="../../assets/code.js?v=8184b6ce"></script>
+<script src="../../assets/motion.js?v=8184b6ce"></script>
+<script src="../../assets/theme.js?v=8184b6ce"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>
