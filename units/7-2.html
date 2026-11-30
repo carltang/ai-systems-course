@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -67,19 +67,21 @@
 <div class="recap"><h3>串起来</h3><p>混合精度加 Adam 时，<strong>每个参数占 16 字节</strong>，其中 12 字节是优化器状态。<strong>ZeRO</strong> 把优化器状态、梯度、参数依次切成 N 份，每张卡只存一份，显存随卡数下降，通信量最多变成原来的 1.5 倍。<strong>FSDP</strong> 按层工作：用到哪一层才 all-gather 拼完整，用完就释放，梯度用 reduce-scatter 切回去；靠预取让这些通信和计算重叠。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>混合精度加 Adam 训练时，每个参数为什么要占 16 字节？其中最大的一块是什么？</li><li>ZeRO 的三级分别切分什么？各自省多少显存、增加多少通信？</li><li>FSDP 在一步训练里，对每一层做了哪些通信？它靠什么让这些通信不拖慢训练？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>ZeRO</dt><dd>零冗余优化器</dd></div><div><dt>sharding</dt><dd>分片</dd></div><div><dt>optimizer state</dt><dd>优化器状态</dd></div><div><dt>FSDP</dt><dd>全分片数据并行</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=7.2%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F7-2.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 7.2 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="7-1.html"><small>上一单元</small>7.1 数据并行 DDP</a>
 <a class="next" href="7-3.html"><small>下一单元</small>7.3 模型并行与 TorchTitan</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

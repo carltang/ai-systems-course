@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -83,19 +83,21 @@ print(fc.get_total_flops())     # 96：两次同样大小的矩阵乘法</pre><p
 <div class="recap"><h3>串起来</h3><p>训练每个 token 约需 <strong>6N</strong> 次浮点运算，由此可以估出理论上限和 MFU。<strong>低精度</strong>让矩阵乘法用上 Tensor Core，也让读写量减半。<strong>把维度凑整</strong>避免了 kernel 的慢路径。每种提速手段<strong>对付的瓶颈不同</strong>：算力、带宽、开销、显存，用之前先问它省的是哪一样。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>“训练每个 token 约需 6N 次浮点运算”是怎么估出来的？它有什么用？</li><li>fp32、fp16、bf16 有什么区别？为什么降低精度能让训练变快？</li><li>为什么把张量的维度取成 64、128 的倍数会更快？</li><li>复现 GPT-2 时用到的几种提速手段，各自对付的是哪一类瓶颈？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>mixed precision</dt><dd>混合精度</dd></div><div><dt>throughput</dt><dd>吞吐量</dd></div><div><dt>kernel fusion</dt><dd>算子融合</dd></div><div><dt>gradient accumulation</dt><dd>梯度累积</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=1.5%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F1-5.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 1.5 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="1-4.html"><small>上一单元</small>1.4 Transformer</a>
 <a class="next" href="2-1.html"><small>下一单元</small>2.1 张量与内存</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

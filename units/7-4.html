@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -86,19 +86,21 @@
 <div class="recap"><h3>串起来</h3><p>机器越多，<strong>故障</strong>越频繁：单台的可靠性再高，乘以几千台也会变成每天好几次。<strong>检查点</strong>要存模型、优化器状态、训练进度和随机状态，缺一样就不能准确地接着训。存的<strong>间隔</strong>取“存一次的代价”和“平均故障间隔”的几何平均量级。分布式训练里每个进程<strong>各存各的分片</strong>，并且<strong>异步</strong>写盘。海量数据要<strong>打包成分片</strong>顺序读，按分片打乱。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>为什么机器数量增加后，训练作业遇到故障的频率会大幅上升？</li><li>一个完整的训练检查点应该包含哪些内容？只保存模型参数会有什么问题？</li><li>检查点的最优间隔由哪两个量决定？作业规模扩大后，间隔应该怎样调整？</li><li>分布式训练里，为什么不应该把所有参数收集到一个进程再保存？异步检查点是怎样减少对训练的影响的？</li><li>为什么大规模训练要把数据打包成分片？分片之后怎样实现打乱，多个进程和多张卡怎样分配数据？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>checkpoint</dt><dd>检查点</dd></div><div><dt>fault tolerance</dt><dd>容错</dd></div><div><dt>MTBF</dt><dd>平均无故障时间</dd></div><div><dt>shard</dt><dd>分片</dd></div><div><dt>resume</dt><dd>恢复训练</dd></div><div><dt>asynchronous checkpointing</dt><dd>异步检查点</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=7.4%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F7-4.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 7.4 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="7-3.html"><small>上一单元</small>7.3 模型并行与 TorchTitan</a>
 <a class="next" href="8-1.html"><small>下一单元</small>8.1 Kubernetes 的核心对象</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

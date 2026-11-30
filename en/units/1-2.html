@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -93,20 +93,22 @@ for var in (1, 2, 3):                                  # weight variance var / n
 </ol>
 <div class="recap"><h3>Putting it together</h3><p><strong class="h">The loss function</strong> comes from maximum likelihood: make the observed data most probable under the model. <strong>Adam</strong> smooths the direction with momentum and gives each parameter its own step size, at the price of two extra pieces of state per parameter. <strong>Initialisation</strong> decides whether signals and gradients can pass through many layers. <strong>Generalisation</strong> is judged on the validation set: a low training loss does not mean the model has learned.</p></div>
 <div class="selftest"><h3>Test yourself</h3><p class="hint">Without looking back at the explanation, say it in your own words.</p><ol><li>Where does the cross-entropy loss come from? Why does the loss function depend on &quot;the assumption about the output&#x27;s distribution&quot;?</li><li>Compared with plain stochastic gradient descent, what two things does Adam add? Why does it store two extra pieces of state per parameter?</li><li>Why can the initialisation of a deep network not be chosen arbitrarily? On what principle does He initialisation set the size of the weights?</li><li>Why does a low training loss not mean the model has learned? Which parts make up the test error?</li></ol></div>
+<p class="report">Found an error in this unit, or something unclear? <a href="https://github.com/carltang/ai-systems-course/issues/new?title=1.2%20correction%3A%20&body=Page%3A%20https%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Fen%2Funits%2F1-2.html%0A%0AWhat%20is%20wrong%3A%0A%0AWhat%20it%20should%20be%3A%0A" target="_blank" rel="noopener">Open an issue on GitHub</a>, or <a href="#" data-mail="zytangster|gmail.com|AI Systems course 1.2 correction">send an email</a>.</p>
 </section><nav class="unit-pager">
 <a href="1-1.html"><small>Previous unit</small>1.1 Neural networks and backpropagation</a>
 <a class="next" href="1-3.html"><small>Next unit</small>1.3 Training in practice, and diagnosis</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.16</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.17</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=8184b6ce"></script>
-<script src="../../assets/demos-en.js?v=8184b6ce"></script>
-<script src="../../assets/demos.js?v=8184b6ce"></script>
-<script src="../../assets/code.js?v=8184b6ce"></script>
-<script src="../../assets/motion.js?v=8184b6ce"></script>
-<script src="../../assets/theme.js?v=8184b6ce"></script>
+<script src="../../assets/reading.js?v=67784a30"></script>
+<script src="../../assets/demos-en.js?v=67784a30"></script>
+<script src="../../assets/demos.js?v=67784a30"></script>
+<script src="../../assets/code.js?v=67784a30"></script>
+<script src="../../assets/motion.js?v=67784a30"></script>
+<script src="../../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>
 </body>
 </html>

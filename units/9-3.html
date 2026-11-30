@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -85,19 +85,21 @@
 <div class="recap"><h3>串起来</h3><p>推理服务要同时顾及<strong>吞吐</strong>和两种<strong>延迟</strong>。<strong>连续批处理</strong>让请求随到随进，把 GPU 一直填满。但 <strong>prefill</strong> 吃算力、<strong>decode</strong> 吃带宽，混在一起时长的 prefill 会让所有人的下一个 token 变慢；办法是把 prefill <strong>切块</strong>，或者把两个阶段<strong>分到不同的 GPU</strong> 上。<strong>前缀缓存</strong>和<strong>投机解码</strong>则直接减少了要做的计算。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>推理服务的三个主要性能指标是什么？为什么不能只优化吞吐？</li><li>连续批处理和传统的静态批处理有什么区别？它解决了生成任务的什么问题？</li><li>为什么 prefill 和 decode 放在同一个 batch 里会损害延迟？分块 prefill 和分离部署各是怎样解决的？</li><li>推理引擎的调度器每一步要做哪些决定？为什么说没有通用的最优策略？</li><li>前缀缓存和投机解码各自省掉了哪一部分计算？它们在什么条件下才有效？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>continuous batching</dt><dd>连续批处理</dd></div><div><dt>time to first token</dt><dd>首 token 延迟</dd></div><div><dt>time per output token</dt><dd>每 token 延迟</dd></div><div><dt>chunked prefill</dt><dd>分块 prefill</dd></div><div><dt>prefix caching</dt><dd>前缀缓存</dd></div><div><dt>speculative decoding</dt><dd>投机解码</dd></div><div><dt>goodput</dt><dd>满足延迟要求的有效吞吐</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=9.3%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F9-3.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 9.3 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="9-2.html"><small>上一单元</small>9.2 量化与低精度</a>
 <a class="next" href="10-1.html"><small>下一单元</small>10.1 强化学习是什么</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

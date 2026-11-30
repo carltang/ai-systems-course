@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -91,19 +91,21 @@ print(len(ForkingPickler.dumps(x)))       # 几百字节：句柄和形状</pre>
 <div class="recap"><h3>串起来</h3><p><strong class="h">存储层次</strong>决定了“把数据搬近”永远是第一原则；<strong>锁页内存</strong>让设备能直接访问数据；<strong>DMA</strong> 让设备自己搬运；<strong>内核网络栈</strong>的层层手续正是 RDMA 要绕开的东西；<strong>多进程</strong>是 Python 里并行准备数据的办法。后面讲 pin_memory、GPUDirect、RDMA、DataLoader 时，都会回到这里。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>从缓存到网络，各层存储的访问延迟大约是什么量级？这对性能优化意味着什么？</li><li>什么是锁页内存？为什么从锁页内存往 GPU 拷数据更快？</li><li>DMA 解决了什么问题？GPUDirect 和它是什么关系？</li><li>用传统 socket 收发数据时，时间花在哪些地方？RDMA 是怎么绕开这些开销的？</li><li>为什么 DataLoader 用多进程而不是多线程？多进程带来了什么代价？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>page-locked memory</dt><dd>锁页内存</dd></div><div><dt>DMA</dt><dd>直接内存访问</dd></div><div><dt>kernel bypass</dt><dd>绕过内核</dd></div><div><dt>GIL</dt><dd>全局解释器锁</dd></div><div><dt>locality</dt><dd>局部性</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=0.3%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F0-3.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 0.3 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="0-2.html"><small>上一单元</small>0.2 度量语言：利用率、吞吐与 MFU</a>
 <a class="next" href="1-1.html"><small>下一单元</small>1.1 神经网络与反向传播</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

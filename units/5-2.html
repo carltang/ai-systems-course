@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -115,19 +115,21 @@ ib_write_lat -d &lt;设备&gt; &lt;对端地址&gt;</pre><p><code>ib_write_bw</c
 <div class="recap"><h3>串起来</h3><p>RDMA 的核心是<strong>先把内存注册给网卡</strong>，之后网卡凭一把“钥匙”直接读写它；应用通过<strong>队列对</strong>下达请求，从<strong>完成队列</strong>得知结果，全程不进内核。<strong>RDMA write</strong> 连对方的 CPU 都不需要。这一切建立在<strong>网络不丢包</strong>之上：InfiniBand 靠信用流控天生做到，RoCE 靠 PFC 和 ECN 补上。把注册的对象换成显存，数据就能<strong>从显存直达显存</strong>。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>用 RDMA 传一次数据，要用到哪四个对象？各自起什么作用？</li><li>RDMA 的 send/recv 和 write/read 有什么本质区别？NCCL 是怎么用它们的？</li><li>为什么 RDMA 需要“不丢包”的网络？InfiniBand 是怎样避免拥塞丢包的？</li><li>RoCE 和 InfiniBand 是什么关系？RoCE 靠什么做到“不丢包”？</li><li>GPUDirect RDMA 省掉了哪些拷贝？它需要满足什么条件？怎样确认它在起作用？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>queue pair</dt><dd>队列对</dd></div><div><dt>memory registration</dt><dd>内存注册</dd></div><div><dt>completion queue</dt><dd>完成队列</dd></div><div><dt>verbs</dt><dd>RDMA 的编程接口</dd></div><div><dt>subnet manager</dt><dd>子网管理器</dd></div><div><dt>RoCE</dt><dd>以太网上的 RDMA</dd></div><div><dt>PFC</dt><dd>基于优先级的流量控制</dd></div><div><dt>ECN</dt><dd>显式拥塞通知</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=5.2%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F5-2.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 5.2 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="5-1.html"><small>上一单元</small>5.1 机内互联：PCIe、NVLink 与 NVSwitch</a>
 <a class="next" href="5-3.html"><small>下一单元</small>5.3 集群网络：拓扑、流量与拥塞</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

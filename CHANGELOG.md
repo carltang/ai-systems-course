@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.17（2026-11-30）
+
+首页和“关于”页加上说明：这门课由 Zongyao Tang 在 Claude 协助下编写，用于自学和提升，难免有错误，责任在作者；欢迎发邮件或在 GitHub 上提 issue 指正。每个单元末尾加上“报告错误”的入口，自动带上单元编号。
+
+The cover and the About page now say that the course was written by Zongyao Tang with the help of Claude for his own study, that errors are unavoidable and the responsibility is his, and that corrections are welcome by email or as GitHub issues. Every unit ends with a way to report an error, with the unit number filled in.
+
 ## 1.16（2026-11-30）
 
 审校改正五处说得太绝对或不准确的地方：0.1 的四种等待只是从 GPU 时间线出发的第一层诊断，补上它管不到的几类问题；3.3 的 block 大小“最好”取 32 的倍数，具体取多大要看占用率和实测；4.4 说明“标准实现”指朴素写法，补上 PyTorch 的 SDPA 实际用哪几种后端，并改正 Flash Attention 两个版本循环顺序的说法；6.2 一个通道对应一个 block，但不一定“各占一个 SM”；7.1 补上数据并行等价于大 batch 的前提。

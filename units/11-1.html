@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -95,19 +95,21 @@
 <div class="recap"><h3>串起来</h3><p>所有的案例走的是同一条路：<strong>先量</strong>，建立基线和预期；<strong>再拆</strong>，把时间或问题分到管道的各段、系统的各层；<strong>找最大的一段</strong>，判断它属于四种“等”里的哪一种；<strong>只改一处</strong>，重新量。变化的只是每一步用什么工具。能独立走完这个循环，这门课的目的就达到了。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>面对一个性能问题，第一个要回答的问题是什么？五类瓶颈各对应哪些手段？</li><li>为什么排查之前要先估算理论上限？课程里给出了哪几个可以直接用的估算？</li><li>为什么排查和优化时要“一次只改一处”？一次合格的记录应该包含什么？</li><li>单卡训练的 GPU 利用率偏低时，按什么顺序排查？这个案例里先后出现了哪三种瓶颈？</li><li>多卡扩展效率低时，怎样区分是通信的问题、数据的问题，还是某个慢进程的问题？</li><li>多机训练在更换节点后明显变慢，应该按什么顺序排查？NCCL 的日志里要对比哪些信息？</li><li>分布式训练中途卡住、没有报错时，应该先查什么？这类问题怎样预防和减少损失？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>benchmark</dt><dd>基准测试</dd></div><div><dt>bottleneck</dt><dd>瓶颈</dd></div><div><dt>root cause</dt><dd>根本原因</dd></div><div><dt>regression</dt><dd>性能退化</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=11.1%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F11-1.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 11.1 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="10-4.html"><small>上一单元</small>10.4 业界怎么用强化学习</a>
 <span></span>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

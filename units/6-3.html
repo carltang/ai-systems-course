@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -93,19 +93,21 @@ NCCL INFO 16 coll channels, ... , 16 p2p channels, ...</pre><p>初始化卡住�
 <div class="recap"><h3>串起来</h3><p>量通信用 <strong>busbw</strong>，它可以直接和链路的带宽比。先<strong>估出应该是多少</strong>，再测。测出来不对，看 <strong>NCCL 的初始化日志</strong>确认它用了哪张网、哪条路；再<strong>自下而上分层排除</strong>：链路状态和计数器、裸 RDMA 带宽、NCCL、框架。多数问题属于几种<strong>典型故障</strong>：退回了 TCP、选错了网卡、没用上 GPUDirect RDMA、某条链路降速、一个慢节点。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>nccl-tests 报告的 algbw 和 busbw 有什么区别？为什么 all-reduce 的修正系数是 2(n−1)/n？</li><li>怎样估计 nccl-tests 的结果“应该是多少”？实测值和预期差多少时该怀疑有问题？</li><li>NCCL_DEBUG=INFO 的日志里，应该重点看哪几类信息？各说明什么？</li><li>排查通信问题时，从下到上有哪四层？每一层用什么工具单独验证？</li><li>列举几种常见的 NCCL 通信故障，说出每种的典型现象和验证方法。</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>algorithm bandwidth</dt><dd>算法带宽</dd></div><div><dt>bus bandwidth</dt><dd>总线带宽</dd></div><div><dt>GDRDMA</dt><dd>GPUDirect RDMA</dd></div><div><dt>out-of-band</dt><dd>带外（建立连接用的普通网络）</dd></div><div><dt>straggler</dt><dd>慢节点</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=6.3%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F6-3.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 6.3 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="6-2.html"><small>上一单元</small>6.2 NCCL 内部：拓扑、通道与协议</a>
 <a class="next" href="7-1.html"><small>下一单元</small>7.1 数据并行 DDP</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

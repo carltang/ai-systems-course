@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -92,19 +92,21 @@ df -h /dev/shm                     # 共享内存有多大，8.1</pre></div>
 <div class="recap"><h3>串起来</h3><p><strong class="h">设备插件</strong>把每个节点上的 GPU 上报成 <code>nvidia.com/gpu</code> 这样的整数资源，Pod 按整数申请。<strong>GPU Operator</strong> 负责驱动、容器运行时和监控。节点内由 kubelet 的<strong>拓扑管理器</strong>把 CPU、内存和设备对齐到同一个 NUMA 节点；节点间靠标签和<strong>拓扑感知调度</strong>让一个作业的卡靠在一起。训练作业需要<strong>成组调度</strong>：要么全部就位，要么一个也不启动，排队系统据此管理配额和先后。卡不够时可以<strong>共享</strong>（时间片、MPS、MIG）或<strong>抢占</strong>。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>Kubernetes 是怎样知道一个节点上有多少 GPU 的？申请 GPU 资源有哪些限制？</li><li>要让容器使用 GPU，节点上需要哪些组件？为什么要用 GPU Operator 统一管理？</li><li>在 Kubernetes 里，一个作业的 GPU 的“位置”由哪两层机制决定？各自解决什么问题？</li><li>什么是成组调度？为什么训练作业需要它？排队系统在调度器之上还管哪些事？</li><li>在 Kubernetes 上共享一张 GPU 有哪几种方式？各自的隔离程度如何？作业被抢占时会发生什么？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>device plugin</dt><dd>设备插件</dd></div><div><dt>GPU Operator</dt><dd>NVIDIA 的 GPU 管理组件集</dd></div><div><dt>gang scheduling</dt><dd>成组调度</dd></div><div><dt>quota</dt><dd>配额</dd></div><div><dt>preemption</dt><dd>抢占</dd></div><div><dt>Topology Manager</dt><dd>拓扑管理器</dd></div><div><dt>node selector</dt><dd>节点选择器</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=8.2%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F8-2.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 8.2 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="8-1.html"><small>上一单元</small>8.1 Kubernetes 的核心对象</a>
 <a class="next" href="9-1.html"><small>下一单元</small>9.1 LLM 推理与服务</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

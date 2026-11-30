@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -104,19 +104,21 @@ lscpu --extended=CPU,NODE,SOCKET,CORE</pre><p>怎么放对：在 Kubernetes 上�
 <div class="recap"><h3>串起来</h3><p>机内有<strong>两张路网</strong>：PCIe 连接一切，NVLink 只连 GPU。<strong>PCIe</strong> 的带宽取链路上最窄的一段；<strong>NVLink</strong> 比它宽一个量级，是机内集合通信的主力。两个设备<strong>离得越近</strong>（同一个交换芯片下），能走的路越直；<strong>NUMA</strong> 则提醒你，CPU 和内存也有“在哪一侧”的问题。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>多卡服务器内部有哪两张互联网络？各自连接什么？</li><li>PCIe 的带宽是怎么算出来的？为什么实际值常常低于标称值？</li><li>NVLink 的带宽大约是 PCIe 的多少倍？NVSwitch 解决了什么问题？</li><li>nvidia-smi topo -m 输出里的 NV、PIX、PXB、PHB、NODE、SYS 各表示什么？哪种最近、哪种最远？</li><li>什么是 NUMA？它怎样影响多卡训练的数据加载和通信？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>PCIe</dt><dd>高速外设互联总线</dd></div><div><dt>NVLink</dt><dd>NVIDIA 的 GPU 专用互联</dd></div><div><dt>NVSwitch</dt><dd>NVLink 交换芯片</dd></div><div><dt>root complex</dt><dd>根复合体</dd></div><div><dt>NUMA</dt><dd>非一致内存访问</dd></div><div><dt>peer-to-peer</dt><dd>设备间直接传输</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=5.1%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F5-1.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 5.1 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="4-5.html"><small>上一单元</small>4.5 矩阵乘法的极限与 Tensor Core</a>
 <a class="next" href="5-2.html"><small>下一单元</small>5.2 RDMA 与 InfiniBand</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

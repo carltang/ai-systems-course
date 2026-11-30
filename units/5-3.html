@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -87,19 +87,21 @@
 <div class="recap"><h3>串起来</h3><p>训练集群的<strong>后端网络</strong>只跑 GPU 之间的 RDMA，用 <strong>Clos 拓扑</strong>保证任意两点之间有很多条等宽的路。训练流量<strong>流少、每条极大、同时爆发</strong>，按哈希选路时容易<strong>撞车</strong>：有的链路挤爆，有的空着。网络为了不丢包会<strong>反压</strong>，于是一处拥塞、一条坏链路、一个慢节点，都可能拖慢整个作业。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>训练集群的前端网络和后端网络各承担什么？为什么要分开？</li><li>什么是 Clos（胖树）拓扑？“不收窄”是什么意思？它对作业调度有什么影响？</li><li>分布式训练的网络流量有哪些特点？和普通数据中心流量有什么不同？</li><li>ECMP 是怎样选路的？为什么它在训练集群里效果差？有哪些改进办法？</li><li>在不丢包的网络里，拥塞是怎样“传染”的？这对排查训练性能意味着什么？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>Clos / fat-tree</dt><dd>胖树拓扑</dd></div><div><dt>ECMP</dt><dd>等价多路径路由</dd></div><div><dt>elephant flow</dt><dd>大象流</dd></div><div><dt>head-of-line blocking</dt><dd>队头阻塞</dd></div><div><dt>rail</dt><dd>轨：各节点同一编号的网卡组成的一组</dd></div><div><dt>DCQCN</dt><dd>RoCE 常用的拥塞控制算法</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=5.3%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F5-3.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 5.3 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="5-2.html"><small>上一单元</small>5.2 RDMA 与 InfiniBand</a>
 <a class="next" href="6-1.html"><small>下一单元</small>6.1 集合通信与 NCCL</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>

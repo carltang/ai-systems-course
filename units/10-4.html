@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=8184b6ce">
+<link rel="stylesheet" href="../assets/site.css?v=67784a30">
 </head>
 <body>
 <main class="main">
@@ -85,19 +85,21 @@
 <div class="recap"><h3>串起来</h3><p>在大模型上，强化学习用于<strong>对齐</strong>（RLHF：把人的偏好学成一个奖励模型，再用它调整语言模型）和<strong>训练推理能力</strong>（答案能自动验证时，直接把对错当奖励）。在<strong>机器人</strong>上，它在大规模并行仿真里训练，再迁移到真机。它还用于游戏、推荐、调度和芯片设计。适合它的问题有三个特征：<strong>没有现成的正确答案，但能给结果打分；决策是连续多步的；能大量试错</strong>。</p></div>
 <div class="selftest"><h3>考考自己</h3><p class="hint">不看讲解，用自己的话讲一遍。</p><ol><li>RLHF 分哪三步？为什么要训练一个奖励模型，而不是直接让人给每个回答打分？</li><li>什么是“可验证的奖励”？用它训练语言模型的推理能力，和 RLHF 相比有什么不同？</li><li>为什么机器人的控制策略通常在仿真里训练？“仿真到现实”的差距是怎样克服的？</li><li>强化学习在游戏之外有哪些工业应用？这些应用场景有什么共同特征？</li><li>判断一个问题是否适合强化学习，要看哪三个特征？为什么说“能用监督学习就不要用强化学习”？</li></ol></div>
 <div class="terms"><h3>术语</h3><dl><div><dt>RLHF</dt><dd>基于人类反馈的强化学习</dd></div><div><dt>reward model</dt><dd>奖励模型</dd></div><div><dt>verifiable reward</dt><dd>可验证的奖励</dd></div><div><dt>domain randomization</dt><dd>域随机化</dd></div><div><dt>reward hacking</dt><dd>钻奖励的空子</dd></div><div><dt>preference</dt><dd>偏好</dd></div></dl></div>
+<p class="report">这一单元有错误，或者哪里没说清楚？<a href="https://github.com/carltang/ai-systems-course/issues/new?title=10.4%20%E5%8B%98%E8%AF%AF%EF%BC%9A&body=%E9%A1%B5%E9%9D%A2%EF%BC%9Ahttps%3A%2F%2Fcarltang.github.io%2Fai-systems-course%2Funits%2F10-4.html%0A%0A%E5%93%AA%E9%87%8C%E6%9C%89%E9%97%AE%E9%A2%98%EF%BC%9A%0A%0A%E5%BA%94%E8%AF%A5%E6%98%AF%EF%BC%9A%0A" target="_blank" rel="noopener">在 GitHub 上提 issue</a>，或者<a href="#" data-mail="zytangster|gmail.com|AI 系统课程 10.4 勘误">发邮件</a>。</p>
 </section><nav class="unit-pager">
 <a href="10-3.html"><small>上一单元</small>10.3 强化学习的系统形态</a>
 <a class="next" href="11-1.html"><small>下一单元</small>11.1 结业项目</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.16 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.17 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=8184b6ce"></script>
-<script src="../assets/demos.js?v=8184b6ce"></script>
-<script src="../assets/code.js?v=8184b6ce"></script>
-<script src="../assets/motion.js?v=8184b6ce"></script>
-<script src="../assets/theme.js?v=8184b6ce"></script>
+<script src="../assets/reading.js?v=67784a30"></script>
+<script src="../assets/demos.js?v=67784a30"></script>
+<script src="../assets/code.js?v=67784a30"></script>
+<script src="../assets/motion.js?v=67784a30"></script>
+<script src="../assets/theme.js?v=67784a30"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
 </body>
 </html>
