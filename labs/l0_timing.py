@@ -1,4 +1,4 @@
-"""L0 · 计时方法（单元 0.2、3.6），第三版
+"""L0 · 计时方法（单元 0.2、3.6），第四版
 
 GPU 是异步的：Python 发出一个 kernel 就返回，GPU 在后面排队执行。所以“在 Python 里掐表”很容易量到一个假数字。
 这个实验用同一个矩阵乘法比较几种计时方法，再看持续满载时频率怎么变、启动开销有多大、CUDA Graph 省掉了什么、L2 缓存怎样影响读数。
@@ -10,6 +10,9 @@ GPU 是异步的：Python 发出一个 kernel 就返回，GPU 在后面排队执
 GPU 连着跑；清缓存也改成只读不写。
 第三版：第 2 节不再假定官方峰值按最高频率算（B300 上这样算出了 104%）；第 5 节记下每个尺寸测量时的频率和功耗，
 改用“比上一行多出的数据按多少 TB/s 走”代替整体拟合（一个异常点就能把拟合带歪），并在最后单独测一次短时突发。
+第四版：B300 上 1 GiB 的复制录成 CUDA Graph 只有 3 TB/s，单独发是 6.4 TB/s，而频率和功耗都没变；第 6 节把
+“直接发”和“录成 CUDA Graph”、copy_ 和一个普通的 kernel（乘以 1）两两比较，找出是哪一个造成的。
+第 3 节删掉了“单次调用比连续调用快”的说法：第三版里单次调用反而更慢，两者的差别并不稳定。
 """
 
 import argparse
@@ -72,7 +75,7 @@ def main():
     dev, dtype = ('cuda', torch.bfloat16) if cuda else ('cpu', torch.float32)
     n = 256 if small else 8192
     tf, bw = peaks(args)
-    record = {'version': 3, 'n': n}
+    record = {'version': 4, 'n': n}
     print(describe())
 
     a = torch.randn(n, n, device=dev, dtype=dtype)
@@ -157,8 +160,8 @@ def main():
     for name, ms, note in rows:
         print(f'{pad(name, 36)}{ms:9.3f} ms   {note}')
     record['methods_ms'] = {name: ms for name, ms, _ in rows}
-    print('看什么：单次调用之间有空隙，GPU 功耗降下来，频率回升；连着跑就会碰到功耗上限。所以单次和连续的读数可能差一两成，'
-          '这不是计时方法的误差，是 GPU 真的变慢了。量的时候要说清楚量的是哪一种。')
+    print('看什么：前两行比真实时间小几十倍，是假的；后三行量的都是真实时间，彼此差几个百分点是正常的波动。'
+          '这一节紧接在第 2 节的满载之后，GPU 已经降频，所以后三行比第 1 节慢。')
 
     header('4 · 启动开销：一个几乎不做事的 kernel')
     tiny = torch.zeros(1, device=dev)
@@ -245,6 +248,46 @@ def main():
     print('看什么：装得进 L2 的尺寸，左列是不是明显更快，多出的数据是不是按比显存快得多的速度走？'
           '张量很小时两列都低，是固定开销在主导，这时一个 kernel 的带宽没有意义。'
           '最大的尺寸连续复制时，频率是不是降了，和短时突发差多少？')
+
+    header('6 · 大块复制录进 CUDA Graph 以后为什么变慢')
+    big = sizes[-1]
+    x = torch.ones(big // 4, device=dev)
+    y = torch.empty_like(x)
+    print(f'同样把 {big / 2**20:.0f} MiB 复制 {reps} 次，每次都要读一遍、写一遍；比较四种做法。')
+    print('猜测：这里的 copy_ 是一次 cudaMemcpy；录进 CUDA Graph 以后，大块复制可能交给了专门搬数据的复制引擎，而不是用 SM 来搬。'
+          '如果是这样，只有“CUDA Graph 里的 copy_”慢，其余三行都快。')
+    ways = [('直接连着发，copy_', lambda: y.copy_(x)), ('直接连着发，乘以 1', lambda: torch.mul(x, 1, out=y))]
+    record['big_copy'] = []
+    for name, fn in ways:
+        def eager(fn=fn):
+            for _ in range(reps):
+                fn()
+        ms = median(gpu_times(eager, warmup=1, iters=5)) / reps
+        record['big_copy'].append({'way': name, 'ms': ms, 'tbs': 2 * big / ms / 1e9})
+        if cuda:
+            graph = graph_of(fn, times=reps)
+            gms = median(gpu_times(graph.replay, warmup=1, iters=5)) / reps
+            record['big_copy'].append({'way': name.replace('直接连着发', '录成 CUDA Graph'), 'ms': gms, 'tbs': 2 * big / gms / 1e9})
+            del graph
+    for row in record['big_copy']:
+        print(f'{pad(row["way"], 28)}{row["ms"]:8.3f} ms   {row["tbs"]:6.2f} TB/s')
+    if cuda:                                                 # what the GPU actually ran for one copy_, directly and in a graph
+        try:
+            from torch.profiler import ProfilerActivity, profile
+            graph = graph_of(lambda: y.copy_(x))
+            for name, fn in (('直接发的 copy_', lambda: y.copy_(x)), ('CUDA Graph 里的 copy_', graph.replay)):
+                with profile(activities=[ProfilerActivity.CUDA]) as prof:
+                    fn()
+                    sync()
+                ran = [e.key for e in prof.key_averages() if getattr(e, 'device_time_total', getattr(e, 'cuda_time_total', 0)) > 0]
+                print(f'{name}在 GPU 上跑的是：{"；".join(k[:70] for k in ran) or "（profiler 没有记到）"}')
+                record.setdefault('big_copy_ran', {})[name] = ran
+            del graph
+        except Exception as e:                               # noqa: BLE001  (the timings above still stand)
+            print(f'（用 profiler 看的时候出错了：{type(e).__name__}）')
+    del x, y
+    print('看什么：慢的是哪一行？只有 CUDA Graph 里的 copy_ 慢，就说明录进图里的复制换了执行方式；'
+          '两种做法在图里都慢，就要另找原因。')
 
     save('l0_timing', record)
 

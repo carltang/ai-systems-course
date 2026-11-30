@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=e9f7f6ab">
+<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
 </head>
 <body>
 <main class="main">
@@ -56,6 +56,7 @@
 <li class="icard" id="c-2-3-hierarchy"><h3><span class="i-num">3</span>离计算越近的存储越快，也越小</h3>
 <p class="i-essence">寄存器（每个线程私有）→ 共享内存（block 内共享，在芯片上）→ L2 缓存 → 显存（global memory，容量大但慢）。越往外，容量越大，速度越慢。</p>
 <div class="i-detail"><p>从离运算单元最近到最远：</p><ul><li><strong>寄存器</strong>：每个线程私有，访问几乎不花时间，但数量很少。kernel 里的局部变量就放在这里。</li><li><strong>共享内存</strong>：在芯片内部，一个 block 的线程共用，每个 SM 只有几十到一百多 KB。访问比显存快一个数量级以上。</li><li><strong>L2 缓存</strong>：整块 GPU 共用，几十 MB，自动工作，程序不能直接控制。</li><li><strong>显存（global memory）</strong>：几十 GB，所有数据最终都在这里，但它在芯片外面，每次访问都要经过那段几百个周期的等待。</li></ul><p><mark>规律很简单：越近越快，也越小</mark>。</p><figure class="fig"><img src="../assets/figures/gpu-memory.svg" alt="四层存储，从近到远" loading="lazy"><figcaption>四层存储，从近到远</figcaption></figure><p>这个层次给出了性能优化的总思路。一个朴素的 kernel 通常是每做一次运算就去显存读一次数据，等于每拿一样东西都跑一趟远处的仓库。更好的做法是：一次从显存搬一批数据到共享内存或寄存器，在近处反复使用，用完再把结果一次写回显存。下面两条就是把这个思路变成可以计算的指标和具体的做法。</p></div>
+<details class="i-more"><summary>选读：实测：B300 上，数据在 L2 里能快多少</summary><div class="i-detail"><p><strong class="h">怎么测的。</strong> 把一个张量复制到另一个张量：读一遍、写一遍，看每秒搬了多少字节。每个尺寸测两种情况：“数据在 L2 里”是同一次复制连做 20 次，源和目标装得下时就一直留在 L2 里；“先清 L2”是每次复制之前先读一遍两倍于 L2 的别的数据，把它们挤出去，最后减掉清缓存本身的时间。20 次复制录成一个 CUDA Graph 一次发出，让 GPU 连着跑（3.6 的选读会讲为什么要这样）。一块 B300，L2 标称 126 MiB，显存带宽 8 TB/s；脚本是<a href="https://github.com/carltang/ai-systems-course/tree/main/labs" target="_blank" rel="noopener">课程仓库的 labs/</a>里的 <code>l0_timing.py</code>，测了两次，结果几乎一样。</p><p>直接算每次复制的带宽，小张量会被每次都有的固定开销拖低。所以下表看的是：比上一行多复制的那部分数据，按多快的速度走。这样固定开销就扣掉了。</p><table><thead><tr><th>张量从多大到多大</th><th>数据在 L2 里</th><th>先清 L2</th></tr></thead><tbody><tr><td>4 → 8 MiB</td><td>13.6 TB/s</td><td>4.8 TB/s</td></tr><tr><td>8 → 16 MiB</td><td>11.7 TB/s</td><td>5.5 TB/s</td></tr><tr><td>16 → 32 MiB</td><td>13.7 TB/s</td><td>6.0 TB/s</td></tr><tr><td>32 → 48 MiB</td><td>4.0 TB/s</td><td>6.9 TB/s</td></tr><tr><td>64 → 256 MiB</td><td>6.7 TB/s</td><td>6.7 TB/s</td></tr></tbody></table><p><strong class="h">L2 比显存快一倍左右。</strong> 数据在 L2 里时，多出的数据按 12 到 14 TB/s 走；从显存来，张量大一些时是 6.5 到 7 TB/s，是标称 8 TB/s 的八成多。</p><p><strong class="h">能留住的比标称的少。</strong> 张量 32 MiB 时，源和目标一共 64 MiB，留得住；到 48 MiB，一共 96 MiB，还不到 126 MiB，左列却已经掉到和显存差不多。能真正留在 L2 里反复用的数据，比标称的容量少；为什么少，这里没有再往下测。</p><p><strong class="h">对测量的提醒。</strong> 测一个带宽受限的 kernel，如果数据小到装得进 L2、又反复用同一份数据，量到的可能是 L2 的速度，而不是显存的。要么每次先清缓存，要么用远大于 L2 的数据。数据太小，固定开销又会把读数压低：4 MiB 的复制，就算数据在 L2 里，整次算下来也只有 3.8 TB/s。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像做饭：手里的勺子是寄存器，灶台边的调料架是共享内存，厨房的冰箱是 L2，楼下的超市是显存。</p>
 <p class="i-impl">所以高性能 kernel 的核心套路是：把要反复用的数据搬到近处，在近处多用几次，最后再写回去。</p>
 <div class="i-builds">后面会用到 <a href="3-3.html#c-2-3-intensity">算术强度：每搬 1 字节，能做几次运算</a><a href="3-3.html#c-2-3-tiling">分块：一次搬一小块进共享内存，大家反复用</a><a href="3-4.html#c-2-4-coalescing">合并访存：一个 warp 的 32 次读，最好合成一次</a></div>
@@ -110,13 +111,13 @@ __global__ void matmul_tiled(float* A, float* B, float* C, int n) {
 <a class="next" href="3-4.html"><small>下一单元</small>3.4 CUDA 性能清单</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.18 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=e9f7f6ab"></script>
-<script src="../assets/demos.js?v=e9f7f6ab"></script>
-<script src="../assets/code.js?v=e9f7f6ab"></script>
-<script src="../assets/motion.js?v=e9f7f6ab"></script>
-<script src="../assets/theme.js?v=e9f7f6ab"></script>
+<script src="../assets/reading.js?v=cef6441d"></script>
+<script src="../assets/demos.js?v=cef6441d"></script>
+<script src="../assets/code.js?v=cef6441d"></script>
+<script src="../assets/motion.js?v=cef6441d"></script>
+<script src="../assets/theme.js?v=cef6441d"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

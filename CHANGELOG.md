@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.19（2026-11-30）
+
+改正 1.18 的一处说法：0.2 的选读曾说“调用一次再同步”比“连续调用”快，是因为单次调用之间频率能回升；再测一次，单次调用反而更慢，这句删掉，表里换成新测的数字。4.4 的选读加上 profiler 的结果：cudnn 的 kernel 是专为 Blackwell 编译的，flash（FlashAttention-2）正向、反向都慢 4 倍左右；math 的正向里，矩阵乘法只占不到十分之一，其余是 softmax 和一道安全检查对 N×N 矩阵的逐元素处理。3.3 加一个选读：实测 B300 上数据在 L2 里能快多少，以及测带宽时要注意什么。
+
+A correction to 1.18: the further reading of 0.2 said that "one call, then synchronise" was faster than calls in a row because the clock recovers between single calls; measured again, single calls were slower, so the sentence is gone and the table has the new numbers. The further reading of 4.4 adds what the profiler showed: cuDNN's kernels are compiled for Blackwell, while flash (FlashAttention-2) is about 4 times slower both forward and backward; in math's forward pass the matrix multiplications are less than a tenth, the rest is softmax and a safety check working through the N×N matrix element by element. A further reading in 3.3 measures how much faster data in L2 is on a B300, and what that means for measuring bandwidth.
+
 ## 1.18（2026-11-30）
 
 第一批 GPU 实验的结果写进课程，都是在一块 B300 上实测的，标明了硬件和软件版本：4.4 加一个选读，比较 SDPA 四个后端的时间、显存和误差，配一张图；0.2 加一个选读，讲怎样把一个矩阵乘法计时计对，以及满载时功耗上限把频率从约 1980 MHz 压到约 1200 MHz、官方峰值不是按最高频率算的；3.6 加一个选读，量发一次令要多久、CUDA Graph 省下多少。4.4 补上一句：输入是 BF16 时，math 后端默认先转成 FP32 再算。实验脚本和原始结果放在仓库的 labs/ 里。
