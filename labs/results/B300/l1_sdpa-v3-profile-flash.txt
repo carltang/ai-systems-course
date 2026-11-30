@@ -1,0 +1,31 @@
+GPU：1 × NVIDIA B300 SXM6 AC，148 个 SM，显存 268 GiB，L2 126 MiB
+PyTorch 2.15.0+cu132, Python 3.12.3
+CUDA 13.2, cuDNN 92600, 驱动 580.167.08
+按 2250 TFLOPS（BF16 稠密）、8.0 TB/s 预测
+FA3：只支持 H100 这一代（compute capability 9），这块 GPU 用不了
+FA4：没装（pip install flash-attn-4）
+
+════════════════════════════════════════════════════════════════════════
+flash，N = 8192，非因果：正向加反向 3 次，按 GPU 时间排序
+════════════════════════════════════════════════════════════════════════
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                                                                                      Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+              autograd::engine::evaluate_function: ScaledDotProductFlashAttentionBackward0         0.12%      41.067us         6.50%       2.185ms     728.249us       0.000us         0.00%      22.070ms       7.357ms             3
+                                                   ScaledDotProductFlashAttentionBackward0         0.06%      20.663us         6.37%       2.144ms     714.560us       0.000us         0.00%      22.070ms       7.357ms             3
+                                        aten::_scaled_dot_product_flash_attention_backward         0.12%      40.421us         6.31%       2.123ms     707.673us       0.000us         0.00%      22.070ms       7.357ms             3
+                                                           aten::_flash_attention_backward         0.18%      60.412us         6.11%       2.054ms     684.565us      21.552ms        71.74%      22.070ms       7.357ms             3
+void pytorch_flash::flash_bwd_dq_dk_dv_loop_seqk_parallel_kernel<Flash_bwd_kernel_trait...         0.00%       0.000us         0.00%       0.000us       0.000us      21.300ms        70.90%      21.300ms       7.100ms             3
+                                                        aten::scaled_dot_product_attention         0.36%     121.208us         7.74%       2.604ms     868.102us       0.000us         0.00%       7.974ms       2.658ms             3
+                                                 aten::_scaled_dot_product_flash_attention         0.30%     100.252us         7.38%       2.483ms     827.700us       0.000us         0.00%       7.974ms       2.658ms             3
+                                                            aten::_flash_attention_forward         0.23%      78.622us         6.97%       2.342ms     780.796us       7.974ms        26.54%       7.974ms       2.658ms             3
+void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<128, 128, 64, 4, false, fa...         0.00%       0.000us         0.00%       0.000us       0.000us       7.974ms        26.54%       7.974ms       2.658ms             3
+                                                                          aten::contiguous         0.02%       6.371us         5.61%       1.886ms     314.292us       0.000us         0.00%     517.058us      86.176us             6
+                                                                               aten::clone         0.06%      18.938us         5.59%       1.879ms     313.231us       0.000us         0.00%     517.058us      86.176us             6
+                                                                               aten::copy_         5.21%       1.752ms         5.41%       1.819ms     303.197us     517.058us         1.72%     517.058us      86.176us             6
+void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us     517.058us         1.72%     517.058us      86.176us             6
+void pytorch_flash::flash_bwd_dot_do_o_kernel<true, Flash_bwd_kernel_traits<128, 64, 12...         0.00%       0.000us         0.00%       0.000us       0.000us     133.792us         0.45%     133.792us      44.597us             3
+void pytorch_flash::flash_bwd_convert_dq_kernel<Flash_bwd_kernel_traits<128, 64, 128, 8...         0.00%       0.000us         0.00%       0.000us       0.000us     118.720us         0.40%     118.720us      39.573us             3
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+Self CPU time total: 33.627ms
+Self CUDA time total: 30.044ms

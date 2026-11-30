@@ -1,0 +1,10 @@
+# L0 第四版第 6 节（B300，PyTorch 2.15.0+cu132，CUDA 13.2，驱动 580.167.08），只跑了这一节的结果
+6 · 大块复制录进 CUDA Graph 以后为什么变慢
+════════════════════════════════════════════════════════════════════════
+同样把 1024 MiB 复制 20 次，每次都要读一遍、写一遍；比较四种做法。
+直接连着发，copy_              0.330 ms     6.51 TB/s
+录成 CUDA Graph，copy_         0.702 ms     3.06 TB/s
+直接连着发，乘以 1             0.314 ms     6.84 TB/s
+录成 CUDA Graph，乘以 1        0.312 ms     6.89 TB/s
+直接发的 copy_在 GPU 上跑的是：Memcpy DtoD (Device -> Device)
+CUDA Graph 里的 copy_在 GPU 上跑的是：memcpy32_post

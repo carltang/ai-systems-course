@@ -1,0 +1,31 @@
+GPU：1 × NVIDIA B300 SXM6 AC，148 个 SM，显存 268 GiB，L2 126 MiB
+PyTorch 2.15.0+cu132, Python 3.12.3
+CUDA 13.2, cuDNN 92600, 驱动 580.167.08
+按 2250 TFLOPS（BF16 稠密）、8.0 TB/s 预测
+FA3：只支持 H100 这一代（compute capability 9），这块 GPU 用不了
+FA4：没装（pip install flash-attn-4）
+
+════════════════════════════════════════════════════════════════════════
+math·bf16，N = 8192，非因果：正向加反向 3 次，按 GPU 时间排序
+════════════════════════════════════════════════════════════════════════
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                                                                                      Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                                                        aten::scaled_dot_product_attention         0.03%      25.796us         4.44%       3.314ms       1.105ms       0.000us         0.00%      50.680ms      16.893ms             3
+                                                  aten::_scaled_dot_product_attention_math         0.07%      53.758us         4.40%       3.288ms       1.096ms       0.000us         0.00%      50.680ms      16.893ms             3
+                                                                       aten::_safe_softmax         0.05%      33.604us         0.46%     341.163us     113.721us       0.000us         0.00%      46.086ms      15.362ms             3
+                                                                             aten::softmax         0.01%       7.815us         0.07%      51.947us      17.316us       0.000us         0.00%      22.854ms       7.618ms             3
+                                                                            aten::_softmax         0.04%      26.903us         0.06%      44.132us      14.711us      22.854ms        32.16%      22.854ms       7.618ms             3
+void at::native::(anonymous namespace)::cunn_SoftMaxForwardReg<c10::BFloat16, float, c1...         0.00%       0.000us         0.00%       0.000us       0.000us      22.854ms        32.16%      22.854ms       7.618ms             3
+                                                                               aten::where         0.04%      30.194us         0.09%      63.732us      21.244us      14.821ms        20.85%      14.821ms       4.940ms             3
+void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      14.821ms        20.85%      14.821ms       2.470ms             6
+                                                                                 aten::bmm         3.38%       2.520ms         3.59%       2.680ms     148.862us      12.841ms        18.07%      12.841ms     713.405us            18
+                                 autograd::engine::evaluate_function: SafeSoftmaxBackward0         0.02%      15.536us         0.20%     148.181us      49.394us       0.000us         0.00%      11.887ms       3.962ms             3
+                                                                      SafeSoftmaxBackward0         0.02%      12.433us         0.18%     132.645us      44.215us       0.000us         0.00%      11.887ms       3.962ms             3
+                                                              aten::_softmax_backward_data         0.04%      31.548us         0.16%     120.212us      40.071us       6.336ms         8.92%      11.887ms       3.962ms             3
+                                         autograd::engine::evaluate_function: BmmBackward0         0.06%      48.486us         3.28%       2.447ms     407.864us       0.000us         0.00%       8.380ms       1.397ms             6
+                                                                              BmmBackward0         0.05%      39.297us         3.21%       2.399ms     399.783us       0.000us         0.00%       8.380ms       1.397ms             6
+void at::native::(anonymous namespace)::cunn_SoftMaxBackwardSmem<8, c10::BFloat16, floa...         0.00%       0.000us         0.00%       0.000us       0.000us       6.336ms         8.92%       6.336ms       2.112ms             3
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+Self CPU time total: 74.659ms
+Self CUDA time total: 71.072ms

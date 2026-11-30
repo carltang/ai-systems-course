@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 2 部分 · PyTorch 执行栈</span>2.6 混合精度与单卡训练加速</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>数据供上了，图也编译了，一张卡上的训练还能从哪里挤出速度？</div><div class="frame-c">承接 2.4–2.5：数据供上了，图也编译了，这一单元把单卡上其余的提速手段收齐。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元直接用到前面 4 个单元里的 6 条：</p><ul><li><a class="before-unit" href="0-1.html">0.1 一次训练 step 的旅程</a><a class="before-card" href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a class="before-card" href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></li><li><a class="before-unit" href="1-5.html">1.5 复现 GPT-2：从模型到高效训练</a><a class="before-card" href="1-5.html#c-1-4-precision">少用几位数字，就少搬一半数据</a></li><li><a class="before-unit" href="2-1.html">2.1 张量与内存</a><a class="before-card" href="2-1.html#c-p2-1-keys">说明里还有三个属性：设备、数据类型、布局，它们决定算子走哪条实现</a></li><li><a class="before-unit" href="2-3.html">2.3 从一行 Python 到一个 kernel</a><a class="before-card" href="2-3.html#c-p2-3-dispatcher">dispatcher 是一张“算子 × 功能”的表，一次调用按优先级逐层往下传</a><a class="before-card" href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a></li></ul><details class="before-path"><summary>从零学到这里，最少要读 7 个单元里的 16 条（按顺序列出）</summary><ul><li><a class="before-unit" href="0-1.html">0.1 一次训练 step 的旅程</a><a class="before-card" href="0-1.html#c-p0-1-pipeline">训练的一步是一条串联的管道，最慢的一段决定速度</a><a class="before-card" href="0-1.html#c-p0-1-layers">同一条管道分六层来看，每往下一层换一种语言</a><a class="before-card" href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a class="before-card" href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></li><li><a class="before-unit" href="0-3.html">0.3 系统基础回顾</a><a class="before-card" href="0-3.html#c-p0-3-latency">存储层次：数据每远一层，就慢一到三个数量级</a><a class="before-card" href="0-3.html#c-p0-3-pinned">内存里的数据会被操作系统挪动，交给设备之前要先“钉住”</a><a class="before-card" href="0-3.html#c-p0-3-process">进程、线程与 GIL：为什么数据加载要开多个进程</a></li><li><a class="before-unit" href="1-1.html">1.1 神经网络与反向传播</a><a class="before-card" href="1-1.html#c-1-1-chain-rule">反向传播 = 链式法则 + 记账</a></li><li><a class="before-unit" href="1-5.html">1.5 复现 GPT-2：从模型到高效训练</a><a class="before-card" href="1-5.html#c-1-4-precision">少用几位数字，就少搬一半数据</a></li><li><a class="before-unit" href="2-1.html">2.1 张量与内存</a><a class="before-card" href="2-1.html#c-p2-1-storage">张量 = 一块存储，加上一张说明“怎么看它”的表</a><a class="before-card" href="2-1.html#c-p2-1-keys">说明里还有三个属性：设备、数据类型、布局，它们决定算子走哪条实现</a></li><li><a class="before-unit" href="2-2.html">2.2 autograd 引擎</a><a class="before-card" href="2-2.html#c-p2-2-record">前向时，每个算子顺手记下一个“反向节点”，连成一张图</a><a class="before-card" href="2-2.html#c-p2-2-derivatives">每个算子“怎么往回走”，写在一张表里，代码是照着它生成的</a></li><li><a class="before-unit" href="2-3.html">2.3 从一行 Python 到一个 kernel</a><a class="before-card" href="2-3.html#c-p2-3-journey">一次算子调用要穿过五层：绑定、dispatcher、autograd、后端实现、CUDA</a><a class="before-card" href="2-3.html#c-p2-3-dispatcher">dispatcher 是一张“算子 × 功能”的表，一次调用按优先级逐层往下传</a><a class="before-card" href="2-3.html#c-p2-3-overhead">这条路每次要花若干微秒；模型小、算子碎时，它就成了瓶颈</a></li></ul></details></div>
 <div class="story"><p>线索是：前面几个单元解决了数据和编译，这一单元把单卡上其余的提速手段收齐。先看混合精度在框架里是怎么实现的 → 用 16 位训练时怎样防止很小的梯度变成零 → 优化器这一步本身也可能慢，原因和 2.3 讲的一样 → 最后是一类不同的思路：让模型本身少算一些。这几项彼此独立，可以按 profiler 的提示各取所需。</p></div>
 <ol class="thread"><li><a href="#c-p2-6-autocast">autocast：算子调用的路上多了一站，按算子的类型决定用什么精度</a></li><li><a href="#c-4-1-loss-scaling">fp16 要缩放损失，bf16 通常不用</a></li><li><a href="#c-4-1-foreach">优化器也会慢：几百个小 kernel，不如几个大 kernel</a></li><li><a href="#c-4-1-less-work">最快的计算，是不用做的计算</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -81,13 +82,13 @@
 <a class="next" href="3-1.html"><small>下一单元</small>3.1 GPU 环境与第一次性能分析</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.20（2026-11-30）
+
+每个单元开头加了“学这一单元之前”：这一单元直接用到前面哪几个单元的哪几条原理；再往前追，从零学到这里最少要读哪些（点开按顺序列出）。数据来自每条原理标注的“承接”，课程网站和应用里显示的一样。3.6 的选读补了一段：1 GiB 的复制录进 CUDA Graph 以后慢了一半，因为驱动换了一个 kernel 来做；用了 CUDA Graph，要测图里的那个版本。
+
+Every unit now opens with "Before this unit": the principles from earlier units it builds on directly, unit by unit, and, following those back, the least a reader starting from scratch must read first (listed in order when opened). It comes from what each principle says it builds on, and the course site and the app show the same. The further reading of 3.6 gains a paragraph: a 1 GiB copy recorded into a CUDA Graph ran at half speed, because the driver used a different kernel for it; with CUDA Graphs, measure the graph itself.
+
 ## 1.19（2026-11-30）
 
 改正 1.18 的一处说法：0.2 的选读曾说“调用一次再同步”比“连续调用”快，是因为单次调用之间频率能回升；再测一次，单次调用反而更慢，这句删掉，表里换成新测的数字。4.4 的选读加上 profiler 的结果：cudnn 的 kernel 是专为 Blackwell 编译的，flash（FlashAttention-2）正向、反向都慢 4 倍左右；math 的正向里，矩阵乘法只占不到十分之一，其余是 softmax 和一道安全检查对 N×N 矩阵的逐元素处理。3.3 加一个选读：实测 B300 上数据在 L2 里能快多少，以及测带宽时要注意什么。

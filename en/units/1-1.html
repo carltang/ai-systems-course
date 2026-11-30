@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -31,6 +31,7 @@
 <h1 class="unit-title"><span>Part 1 · Principles of deep learning</span>1.1 Neural networks and backpropagation</h1>
 <p class="translated">Translated by AI (Anthropic's Claude) from the Chinese edition. <a href="../../units/1-1.html" hreflang="zh-CN" data-lang="zh">The Chinese original</a> is the reference.</p>
 <div class="frame"><div class="frame-q"><span>This unit answers</span>What does a neural network actually compute? How are the gradients computed back, layer by layer?</div><div class="frame-c">The starting point of the whole course: every GPU optimisation later optimises the forward and backward computation described here.</div></div>
+<div class="before"><p class="before-title">Before this unit</p><p>This unit does not depend on earlier units; it can be read directly.</p></div>
 <div class="story"><p>The thread: first see what kind of function the simplest neural network computes → then why making it deeper works better than making it wider → with a network in hand, how to work out which way each parameter should move, which is backpropagation → finally a rule inside backpropagation that is easy to overlook but used everywhere later. This unit is the starting point of the course: every GPU optimisation later optimises the forward and backward passes described here.</p></div>
 <ol class="thread"><li><a href="#c-1-1-piecewise">A ReLU network cuts the input space into many regions, with a linear function in each</a></li><li><a href="#c-1-1-depth">The power of depth: each extra layer folds the space once more</a></li><li><a href="#c-1-1-chain-rule">Backpropagation = the chain rule + bookkeeping</a></li><li><a href="#c-1-1-accumulate">A value used several times gets its gradient added several times</a></li></ol>
 <div class="essence-head"><h2>Explanation</h2></div><ol class="icards">
@@ -85,14 +86,14 @@ print(w.grad)                            # tensor(11.)</pre><p><strong class="h"
 <a class="next" href="1-2.html"><small>Next unit</small>1.2 Loss, optimisation and generalisation</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.19</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.20</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=cef6441d"></script>
-<script src="../../assets/demos-en.js?v=cef6441d"></script>
-<script src="../../assets/demos.js?v=cef6441d"></script>
-<script src="../../assets/code.js?v=cef6441d"></script>
-<script src="../../assets/motion.js?v=cef6441d"></script>
-<script src="../../assets/theme.js?v=cef6441d"></script>
+<script src="../../assets/reading.js?v=c39c029a"></script>
+<script src="../../assets/demos-en.js?v=c39c029a"></script>
+<script src="../../assets/demos.js?v=c39c029a"></script>
+<script src="../../assets/code.js?v=c39c029a"></script>
+<script src="../../assets/motion.js?v=c39c029a"></script>
+<script src="../../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>

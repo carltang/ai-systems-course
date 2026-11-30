@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 10 部分 · 强化学习（选读）</span>10.1 强化学习是什么</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>强化学习和前面学的监督学习有什么根本不同？它在解决什么问题？</div><div class="frame-c">第 10 部分的起点，从零讲起。只需要第 1 部分的基础：模型、损失、梯度下降。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元直接用到前面 2 个单元里的 2 条：</p><ul><li><a class="before-unit" href="1-1.html">1.1 神经网络与反向传播</a><a class="before-card" href="1-1.html#c-1-1-chain-rule">反向传播 = 链式法则 + 记账</a></li><li><a class="before-unit" href="1-2.html">1.2 损失、优化与泛化</a><a class="before-card" href="1-2.html#c-1-2-likelihood">损失函数不是拍脑袋定的：它来自最大似然</a></li></ul><p class="before-note">这 2 条不再依赖更早的内容：从零学到这里，读它们就够了。</p></div>
 <div class="story"><p>线索是：先看强化学习的基本场景，一个智能体在环境里反复尝试 → 它和监督学习的三个关键区别 → 这些区别带来一个监督学习里没有的难题：探索还是利用 → 描述这类问题要用到三个核心概念 → 最后把它们放进一个统一的数学框架。这一单元不涉及任何具体的算法，目标是让你听到这些词时知道它们在说什么。</p></div>
 <ol class="thread"><li><a href="#c-p10-1-loop">一个在试错中学习的循环：智能体、环境、状态、动作、奖励</a></li><li><a href="#c-p10-1-differences">和监督学习的三个不同：没有标准答案、奖励有延迟、数据是自己产生的</a></li><li><a href="#c-p10-1-explore">探索与利用：试新的，还是用已知最好的</a></li><li><a href="#c-p10-1-concepts">回报、价值、策略：三个核心概念</a></li><li><a href="#c-p10-1-mdp">马尔可夫决策过程：把这个问题写成数学</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -92,13 +93,13 @@
 <a class="next" href="10-2.html"><small>下一单元</small>10.2 价值与策略：两条路线</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

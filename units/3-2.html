@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 3 部分 · GPU 与 CUDA 执行模型</span>3.2 第一个 CUDA kernel</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>怎样让成千上万个线程各自找到自己的那份工作？</div><div class="frame-c">承接 3.1：GPU 的长处是同时做大量相同的活，这一单元学怎么把活分给线程。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元直接用到前面 2 个单元里的 2 条：</p><ul><li><a class="before-unit" href="0-3.html">0.3 系统基础回顾</a><a class="before-card" href="0-3.html#c-p0-3-pinned">内存里的数据会被操作系统挪动，交给设备之前要先“钉住”</a></li><li><a class="before-unit" href="3-1.html">3.1 GPU 环境与第一次性能分析</a><a class="before-card" href="3-1.html#c-2-1-async">Python 只是在点单：GPU 是异步执行的</a></li></ul><details class="before-path"><summary>从零学到这里，最少要读 2 个单元里的 3 条（按顺序列出）</summary><ul><li><a class="before-unit" href="0-3.html">0.3 系统基础回顾</a><a class="before-card" href="0-3.html#c-p0-3-latency">存储层次：数据每远一层，就慢一到三个数量级</a><a class="before-card" href="0-3.html#c-p0-3-pinned">内存里的数据会被操作系统挪动，交给设备之前要先“钉住”</a></li><li><a class="before-unit" href="3-1.html">3.1 GPU 环境与第一次性能分析</a><a class="before-card" href="3-1.html#c-2-1-async">Python 只是在点单：GPU 是异步执行的</a></li></ul></details></div>
 <div class="story"><p>上一单元说 GPU 擅长“同时做大量相同的活”。这一单元回答：这些活具体怎么分下去？线索是：只写一个线程的代码 → 每个线程靠编号找到自己的数据 → 数据先得从 CPU 搬到 GPU → 线程按 block 分组，组与组之间互不依赖。</p></div>
 <ol class="thread"><li><a href="#c-2-2-spmd">只写一个线程的代码，让它跑一百万份</a></li><li><a href="#c-2-2-index">线程的门牌号：blockIdx × blockDim + threadIdx</a></li><li><a href="#c-2-2-two-memories">CPU 和 GPU 各有一块内存，中间是一条窄路</a></li><li><a href="#c-2-2-independent-blocks">块与块互不等待，所以同一个程序能在大卡小卡上都跑</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -88,13 +89,13 @@ if (col &lt; width &amp;&amp; row &lt; height) {
 <a class="next" href="3-3.html"><small>下一单元</small>3.3 计算与内存架构</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

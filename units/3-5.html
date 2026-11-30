@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 3 部分 · GPU 与 CUDA 执行模型</span>3.5 并行模式：归约与扫描</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>求和、前缀和这类看似只能一个接一个算的事，怎么并行？</div><div class="frame-c">承接 3.4：用分支发散和合并访存的知识看两个最常用的并行模式；softmax、LayerNorm 和 Flash Attention 都建立在它们之上。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元直接用到前面 2 个单元里的 2 条：</p><ul><li><a class="before-unit" href="3-2.html">3.2 第一个 CUDA kernel</a><a class="before-card" href="3-2.html#c-2-2-spmd">只写一个线程的代码，让它跑一百万份</a></li><li><a class="before-unit" href="3-4.html">3.4 CUDA 性能清单</a><a class="before-card" href="3-4.html#c-2-4-divergence">分支发散：同一个 warp 走两条路，就要跑两趟</a></li></ul><details class="before-path"><summary>从零学到这里，最少要读 3 个单元里的 4 条（按顺序列出）</summary><ul><li><a class="before-unit" href="3-2.html">3.2 第一个 CUDA kernel</a><a class="before-card" href="3-2.html#c-2-2-spmd">只写一个线程的代码，让它跑一百万份</a><a class="before-card" href="3-2.html#c-2-2-independent-blocks">块与块互不等待，所以同一个程序能在大卡小卡上都跑</a></li><li><a class="before-unit" href="3-3.html">3.3 计算与内存架构</a><a class="before-card" href="3-3.html#c-2-3-warp">warp：32 个线程听同一个口令</a></li><li><a class="before-unit" href="3-4.html">3.4 CUDA 性能清单</a><a class="before-card" href="3-4.html#c-2-4-divergence">分支发散：同一个 warp 走两条路，就要跑两趟</a></li></ul></details></div>
 <div class="story"><p>前面的例子都是“每个输出只依赖少量输入”，天然能并行。这一单元看两种看起来必须串行的计算：把一堆数合成一个（归约），和每个位置都依赖前面所有数（前缀和）。线索是：归约可以像淘汰赛那样并行 → 怎么安排线程才不浪费 → 并行改变了计算顺序会带来什么 → 更难的前缀和怎么办 → 并行算法要算两笔账 → 这些为什么对 Transformer 重要。</p></div>
 <ol class="thread"><li><a href="#c-2-5-tournament">归约就是淘汰赛：n 个数，log n 轮决出结果</a></li><li><a href="#c-2-5-compact-threads">让还在干活的线程挨在一起</a></li><li><a href="#c-2-5-float-order">浮点加法不满足结合律：并行求和每次可能差一点</a></li><li><a href="#c-2-5-scan">前缀和看似串行，其实可以“分段各算，再补上前面的总和”</a></li><li><a href="#c-2-5-work-efficiency">并行算法要算两笔账：步数和总工作量</a></li><li><a href="#c-2-5-everywhere">softmax、LayerNorm 里都藏着归约</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -102,13 +103,13 @@
 <a class="next" href="3-6.html"><small>下一单元</small>3.6 stream、异步与 CUDA Graph</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

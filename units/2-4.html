@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 2 部分 · PyTorch 执行栈</span>2.4 数据供给</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>GPU 在等数据时，数据卡在哪一步？DataLoader 的每个参数在调什么？</div><div class="frame-c">承接 0.1 的“等数据”和 0.3 的锁页内存、多进程：这一单元把管道最前面的一段讲透。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元直接用到前面 3 个单元里的 8 条：</p><ul><li><a class="before-unit" href="0-1.html">0.1 一次训练 step 的旅程</a><a class="before-card" href="0-1.html#c-p0-1-pipeline">训练的一步是一条串联的管道，最慢的一段决定速度</a><a class="before-card" href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a class="before-card" href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></li><li><a class="before-unit" href="0-2.html">0.2 度量语言：利用率、吞吐与 MFU</a><a class="before-card" href="0-2.html#c-p0-2-baseline">先有一个可复现的基线，才谈得上优化</a><a class="before-card" href="0-2.html#c-p0-2-attribution">把一步的时间拆开：每一段各占多少</a></li><li><a class="before-unit" href="0-3.html">0.3 系统基础回顾</a><a class="before-card" href="0-3.html#c-p0-3-pinned">内存里的数据会被操作系统挪动，交给设备之前要先“钉住”</a><a class="before-card" href="0-3.html#c-p0-3-dma">DMA：让设备自己搬数据，CPU 只负责发令</a><a class="before-card" href="0-3.html#c-p0-3-process">进程、线程与 GIL：为什么数据加载要开多个进程</a></li></ul><details class="before-path"><summary>从零学到这里，最少要读 3 个单元里的 12 条（按顺序列出）</summary><ul><li><a class="before-unit" href="0-1.html">0.1 一次训练 step 的旅程</a><a class="before-card" href="0-1.html#c-p0-1-pipeline">训练的一步是一条串联的管道，最慢的一段决定速度</a><a class="before-card" href="0-1.html#c-p0-1-layers">同一条管道分六层来看，每往下一层换一种语言</a><a class="before-card" href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a class="before-card" href="0-1.html#c-p0-1-themes">五个思想会在每一层反复出现</a></li><li><a class="before-unit" href="0-2.html">0.2 度量语言：利用率、吞吐与 MFU</a><a class="before-card" href="0-2.html#c-p0-2-util">GPU 利用率量的是“有没有在忙”，不是“忙得值不值”</a><a class="before-card" href="0-2.html#c-p0-2-throughput">目标是吞吐：每秒处理多少样本、多少 token</a><a class="before-card" href="0-2.html#c-p0-2-baseline">先有一个可复现的基线，才谈得上优化</a><a class="before-card" href="0-2.html#c-p0-2-attribution">把一步的时间拆开：每一段各占多少</a></li><li><a class="before-unit" href="0-3.html">0.3 系统基础回顾</a><a class="before-card" href="0-3.html#c-p0-3-latency">存储层次：数据每远一层，就慢一到三个数量级</a><a class="before-card" href="0-3.html#c-p0-3-pinned">内存里的数据会被操作系统挪动，交给设备之前要先“钉住”</a><a class="before-card" href="0-3.html#c-p0-3-dma">DMA：让设备自己搬数据，CPU 只负责发令</a><a class="before-card" href="0-3.html#c-p0-3-process">进程、线程与 GIL：为什么数据加载要开多个进程</a></li></ul></details></div>
 <div class="story"><p>线索是：先确认 GPU 是不是真的在等数据 → 把一个 batch 从无到有的过程拆开，看它经过哪几站 → 每个参数分别调的是哪一站 → 最后一站（拷上 GPU）怎样和计算重叠 → 以及一个常被忽略的办法：很多预处理根本不必在训练时做。</p></div>
 <ol class="thread"><li><a href="#c-4-1-feed">GPU 在等数据：先查数据管线</a></li><li><a href="#c-p2-4-anatomy">一个 batch 的诞生：采样、取样本、拼 batch、锁页、上 GPU</a></li><li><a href="#c-p2-4-knobs">每个参数调的是管道的哪一站</a></li><li><a href="#c-p2-4-overlap">pin_memory 加 non_blocking：让“拷上 GPU”和计算重叠</a></li><li><a href="#c-p2-4-precompute">最省事的优化：能提前做的预处理，就不要留到训练时做</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -100,13 +101,13 @@ print(n / (time.perf_counter() - t0), "样本/秒")</pre><p>这个数要明显�
 <a class="next" href="2-5.html"><small>下一单元</small>2.5 torch.compile 的三层栈</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

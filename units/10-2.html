@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 10 部分 · 强化学习（选读）</span>10.2 价值与策略：两条路线</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>怎样从“试错得到的奖励”里学出一个好策略？</div><div class="frame-c">承接 10.1 的价值和策略两个概念：分别从它们出发，就是两条路线。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元直接用到前面 3 个单元里的 6 条：</p><ul><li><a class="before-unit" href="1-2.html">1.2 损失、优化与泛化</a><a class="before-card" href="1-2.html#c-1-2-likelihood">损失函数不是拍脑袋定的：它来自最大似然</a><a class="before-card" href="1-2.html#c-1-2-adam">Adam = 动量 + 每个参数各自的步长</a></li><li><a class="before-unit" href="1-3.html">1.3 训练实践与诊断</a><a class="before-card" href="1-3.html#c-p1-3-lr">学习率是最重要的一个旋钮：先预热，再衰减</a></li><li><a class="before-unit" href="10-1.html">10.1 强化学习是什么</a><a class="before-card" href="10-1.html#c-p10-1-differences">和监督学习的三个不同：没有标准答案、奖励有延迟、数据是自己产生的</a><a class="before-card" href="10-1.html#c-p10-1-explore">探索与利用：试新的，还是用已知最好的</a><a class="before-card" href="10-1.html#c-p10-1-concepts">回报、价值、策略：三个核心概念</a></li></ul><details class="before-path"><summary>从零学到这里，最少要读 4 个单元里的 8 条（按顺序列出）</summary><ul><li><a class="before-unit" href="1-1.html">1.1 神经网络与反向传播</a><a class="before-card" href="1-1.html#c-1-1-chain-rule">反向传播 = 链式法则 + 记账</a></li><li><a class="before-unit" href="1-2.html">1.2 损失、优化与泛化</a><a class="before-card" href="1-2.html#c-1-2-likelihood">损失函数不是拍脑袋定的：它来自最大似然</a><a class="before-card" href="1-2.html#c-1-2-adam">Adam = 动量 + 每个参数各自的步长</a></li><li><a class="before-unit" href="1-3.html">1.3 训练实践与诊断</a><a class="before-card" href="1-3.html#c-p1-3-lr">学习率是最重要的一个旋钮：先预热，再衰减</a></li><li><a class="before-unit" href="10-1.html">10.1 强化学习是什么</a><a class="before-card" href="10-1.html#c-p10-1-loop">一个在试错中学习的循环：智能体、环境、状态、动作、奖励</a><a class="before-card" href="10-1.html#c-p10-1-differences">和监督学习的三个不同：没有标准答案、奖励有延迟、数据是自己产生的</a><a class="before-card" href="10-1.html#c-p10-1-explore">探索与利用：试新的，还是用已知最好的</a><a class="before-card" href="10-1.html#c-p10-1-concepts">回报、价值、策略：三个核心概念</a></li></ul></details></div>
 <div class="story"><p>线索是：先看一个贯穿两条路线的基本技巧，用“下一步的估计”来修正“这一步的估计” → 第一条路线学价值：学会给每个动作打分，照着分数行动 → 第二条路线学策略：直接调整策略本身 → 两者各有弱点，合起来用效果最好 → 最后看今天最常用的算法 PPO 在此基础上加了什么。</p></div>
 <ol class="thread"><li><a href="#c-p10-2-td">时序差分：不必等到结局，用下一步的估计来修正这一步的估计</a></li><li><a href="#c-p10-2-value">价值路线：学会给每个动作打分，再挑分数最高的</a></li><li><a href="#c-p10-2-policy">策略路线：直接调整策略，让得分高的动作更常出现</a></li><li><a href="#c-p10-2-actor-critic">两者结合：一个出主意，一个打分</a></li><li><a href="#c-p10-2-ppo">PPO：每次只把策略改一小步</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -92,13 +93,13 @@
 <a class="next" href="10-3.html"><small>下一单元</small>10.3 强化学习的系统形态</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

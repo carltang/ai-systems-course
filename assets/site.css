@@ -159,6 +159,25 @@ a.src:hover { border-color: var(--accent); color: var(--accent); }
 .essence .i-analogy b { display: block; margin: 0 0 4px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; color: var(--k-launch); }
 .essence .i-impl { margin: 20px 0 0; padding-left: 16px; border-left: 2px solid var(--term); font-size: 15.5px; line-height: 1.95; color: var(--ink-soft); }
 .essence .i-builds { margin-top: 18px; font-size: 12.5px; line-height: 1.9; color: var(--ink-faint); }
+/* “Before this unit”: the earlier principles a unit builds on, unit by unit; the full path from scratch folds away */
+.essence .before { margin: 0 0 30px; padding: 18px 22px 14px; border-radius: 14px; background: var(--paper); font-size: 14px; line-height: 1.8; color: var(--ink-soft); }
+.essence .before > p { margin: 0 0 10px; }
+.essence .before .before-title { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; color: var(--term); }
+.essence .before ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.essence .before li { padding: 9px 0 7px; border-top: 1px solid var(--rule); }
+.essence .before li:first-child { border-top: none; padding-top: 2px; }
+.essence .before a { text-decoration: none; overflow-wrap: anywhere; }
+.essence .before .before-unit { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--ink-faint); }
+.essence .before .before-card { display: block; width: fit-content; margin: 2px 0; padding-left: 1em; text-indent: -1em; color: var(--ink); line-height: 1.75; }
+.essence .before .before-card::before { content: "·"; display: inline-block; width: 1em; text-indent: 0; color: var(--ink-faint); }
+.essence .before a:hover { color: var(--term); }
+.essence .before .before-note { margin: 4px 0 2px; font-size: 13px; color: var(--ink-faint); }
+.essence .before-path { margin: 4px 0 2px; }
+.essence .before-path > summary { cursor: pointer; font-size: 13.5px; color: var(--term); list-style: none; }
+.essence .before-path > summary::-webkit-details-marker { display: none; }
+.essence .before-path > summary::before { content: "+ "; font-family: var(--k-mono); }
+.essence .before-path[open] > summary::before { content: "− "; }
+.essence .before-path ul { margin-top: 8px; }
 .essence .i-anchors { margin-top: 14px; }
 .essence .i-more { margin: 1.4em 0; border-color: var(--rule); background: var(--paper); border-radius: 12px; }
 .essence .i-more > summary { position: relative; padding: 12px 18px 12px 40px; font-size: 14.5px; color: var(--ink); list-style: none; cursor: pointer; }

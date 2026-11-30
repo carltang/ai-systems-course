@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -31,6 +31,7 @@
 <h1 class="unit-title"><span>Part 3 · The GPU and the CUDA execution model</span>3.1 The GPU environment and a first performance analysis</h1>
 <p class="translated">Translated by AI (Anthropic's Claude) from the Chinese edition. <a href="../../units/3-1.html" hreflang="zh-CN" data-lang="zh">The Chinese original</a> is the reference.</p>
 <div class="frame"><div class="frame-q"><span>This unit answers</span>What makes a GPU fast? Where does my program&#x27;s time actually go?</div><div class="frame-c">Continues from 1.5: you have already trained GPT-2 on a GPU; now take it apart to see why the GPU is fast and where a program is slow.</div></div>
+<div class="before"><p class="before-title">Before this unit</p><p>This unit builds directly on 2 principles from 2 earlier units:</p><ul><li><a class="before-unit" href="0-1.html">0.1 The journey of one training step</a><a class="before-card" href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a></li><li><a class="before-unit" href="0-2.html">0.2 The language of measurement: utilisation, throughput and MFU</a><a class="before-card" href="0-2.html#c-p0-2-attribution">Split the time of one step: how much each stage takes</a></li></ul><details class="before-path"><summary>From scratch, the least to read first: 6 principles in 2 earlier units, in order</summary><ul><li><a class="before-unit" href="0-1.html">0.1 The journey of one training step</a><a class="before-card" href="0-1.html#c-p0-1-pipeline">One training step is a pipeline of stages in series; the slowest stage sets the speed</a><a class="before-card" href="0-1.html#c-p0-1-waits">When the GPU is not at full speed, first ask what it is waiting for: data, compute, orders, the other GPUs</a></li><li><a class="before-unit" href="0-2.html">0.2 The language of measurement: utilisation, throughput and MFU</a><a class="before-card" href="0-2.html#c-p0-2-util">GPU utilisation measures &quot;busy or not&quot;, not &quot;busy doing something worthwhile&quot;</a><a class="before-card" href="0-2.html#c-p0-2-throughput">The goal is throughput: samples or tokens processed per second</a><a class="before-card" href="0-2.html#c-p0-2-baseline">Optimisation starts from a reproducible baseline</a><a class="before-card" href="0-2.html#c-p0-2-attribution">Split the time of one step: how much each stage takes</a></li></ul></details></div>
 <div class="story"><p>This unit follows one line: the GPU and the CPU are two machines designed for different goals → so your Python program and the GPU each run on their own → so "slow" can come from three different places → and the only way to know which is to measure. Every later unit unfolds along this line.</p></div>
 <ol class="thread"><li><a href="#c-2-1-cpu-gpu">The CPU is a sports car, the GPU a bus</a></li><li><a href="#c-2-1-async">Python is only placing orders: the GPU executes asynchronously</a></li><li><a href="#c-2-1-three-walls">A program is slow for only three reasons: compute, bandwidth, overhead</a></li><li><a href="#c-2-1-measure">Measure first, then optimise: the bottleneck is often not where you think</a></li></ol>
 <div class="essence-head"><h2>Explanation</h2></div><ol class="icards">
@@ -99,14 +100,14 @@ print(prof.key_averages().table(sort_by="cuda_time_total", row_limit=15))</pre><
 <a class="next" href="3-2.html"><small>Next unit</small>3.2 The first CUDA kernel</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.19</a><br>
+<footer class="foot"><a href="../index.html">Contents</a> · <a href="../about.html">About this course</a> · <a href="../about.html#versions">Version 1.20</a><br>
 Zongyao Tang & Claude · © 2026 Zongyao Tang<br>Shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a>: you may share and adapt it, with attribution, not for commercial use, and adaptations under the same licence</footer>
-<script src="../../assets/reading.js?v=cef6441d"></script>
-<script src="../../assets/demos-en.js?v=cef6441d"></script>
-<script src="../../assets/demos.js?v=cef6441d"></script>
-<script src="../../assets/code.js?v=cef6441d"></script>
-<script src="../../assets/motion.js?v=cef6441d"></script>
-<script src="../../assets/theme.js?v=cef6441d"></script>
+<script src="../../assets/reading.js?v=c39c029a"></script>
+<script src="../../assets/demos-en.js?v=c39c029a"></script>
+<script src="../../assets/demos.js?v=c39c029a"></script>
+<script src="../../assets/code.js?v=c39c029a"></script>
+<script src="../../assets/motion.js?v=c39c029a"></script>
+<script src="../../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>

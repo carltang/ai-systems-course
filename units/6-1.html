@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 6 部分 · 集合通信与 NCCL</span>6.1 集合通信与 NCCL</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>多张卡之间怎样高效地交换数据？通信的时间由什么决定？</div><div class="frame-c">承接第 5 部分：链路有了，这一单元讲多张卡怎样在这些链路上高效地交换数据。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元不依赖前面单元的内容，可以直接读。</p></div>
 <div class="story"><p>线索是：分布式训练里所有的通信，都可以用五个“集合通信”操作来描述 → 其中最重要的 all-reduce，有一个巧妙的环形算法，卡再多每张卡的通信量也不变 → 把这个算法拆成两半，就得到另外两个操作，它们是 FSDP 的基础 → 最后用一个简单的公式估算一次通信要多久。这一单元只讲“做什么、要多久”；NCCL 内部怎么做，放在 6.2。</p></div>
 <ol class="thread"><li><a href="#c-5-1-primitives">五个集合通信原语，是分布式训练的全部词汇</a></li><li><a href="#c-5-1-ring">Ring all-reduce：卡再多，每张卡的通信量也几乎不变</a></li><li><a href="#c-5-1-decompose">all-reduce = reduce-scatter + all-gather</a></li><li><a href="#c-5-1-alpha-beta">通信时间 = 固定延迟 + 数据量 ÷ 带宽</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -81,13 +82,13 @@
 <a class="next" href="6-2.html"><small>下一单元</small>6.2 NCCL 内部：拓扑、通道与协议</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

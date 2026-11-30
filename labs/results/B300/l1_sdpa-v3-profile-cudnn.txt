@@ -1,0 +1,31 @@
+GPU：1 × NVIDIA B300 SXM6 AC，148 个 SM，显存 268 GiB，L2 126 MiB
+PyTorch 2.15.0+cu132, Python 3.12.3
+CUDA 13.2, cuDNN 92600, 驱动 580.167.08
+按 2250 TFLOPS（BF16 稠密）、8.0 TB/s 预测
+FA3：只支持 H100 这一代（compute capability 9），这块 GPU 用不了
+FA4：没装（pip install flash-attn-4）
+
+════════════════════════════════════════════════════════════════════════
+cudnn，N = 8192，非因果：正向加反向 3 次，按 GPU 时间排序
+════════════════════════════════════════════════════════════════════════
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                                                                                      Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+              autograd::engine::evaluate_function: ScaledDotProductCudnnAttentionBackward0         0.47%      47.737us         8.44%     857.351us     285.784us       0.000us         0.00%       5.797ms       1.932ms             3
+                                                   ScaledDotProductCudnnAttentionBackward0         0.23%      23.521us         7.97%     809.614us     269.871us       0.000us         0.00%       5.797ms       1.932ms             3
+                                        aten::_scaled_dot_product_cudnn_attention_backward         0.24%      23.915us         7.74%     786.093us     262.031us       0.000us         0.00%       5.797ms       1.932ms             3
+                                                           aten::_cudnn_attention_backward         5.95%     603.758us         7.51%     762.178us     254.059us       5.797ms        77.29%       5.797ms       1.932ms             3
+cudnn_generated_fort_native_sdpa_sm100_flash_bprop_f16_knob_2_128x128x128_1x4x1_cga1x1x...         0.00%       0.000us         0.00%       0.000us       0.000us       5.586ms        74.48%       5.586ms       1.862ms             3
+                                                        aten::scaled_dot_product_attention         0.74%      74.928us        24.95%       2.533ms     844.292us       0.000us         0.00%       1.704ms     567.929us             3
+                                                 aten::_scaled_dot_product_cudnn_attention         0.65%      66.016us        24.21%       2.458ms     819.316us       0.000us         0.00%       1.704ms     567.929us             3
+                                                            aten::_cudnn_attention_forward         1.49%     151.779us        23.56%       2.392ms     797.310us       1.704ms        22.71%       1.704ms     567.929us             3
+cudnn_generated_fort_native_sdpa_sm100_flash_fprop_f16_knob_2_128x128x128_1x4x1_cga2x1x...         0.00%       0.000us         0.00%       0.000us       0.000us       1.704ms        22.71%       1.704ms     567.929us             3
+void cudnn::fusion::compute_dot_do_o_specialized<true, 128>(void const*, void const*, v...         0.00%       0.000us         0.00%       0.000us       0.000us     117.090us         1.56%     117.090us      39.030us             3
+void cudnn::fusion::convert_dq_to_16bits<true>(void const*, void*, unsigned int, unsign...         0.00%       0.000us         0.00%       0.000us       0.000us      93.728us         1.25%      93.728us      31.243us             3
+                                                                               aten::empty         0.51%      51.446us         0.51%      51.446us       5.716us       0.000us         0.00%       0.000us       0.000us             9
+                                                                   Activity Buffer Request        25.04%       2.543ms        25.04%       2.543ms       1.271ms       0.000us         0.00%       0.000us       0.000us             2
+                                                                     cudaStreamIsCapturing         0.18%      18.606us         0.18%      18.606us       6.202us       0.000us         0.00%       0.000us       0.000us             3
+                                                                          aten::empty_like         0.18%      17.861us         0.86%      87.706us       7.309us       0.000us         0.00%       0.000us       0.000us            12
+------------------------------------------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+Self CPU time total: 10.153ms
+Self CUDA time total: 7.501ms

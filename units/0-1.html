@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -29,6 +29,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 0 部分 · 全景与度量</span>0.1 一次训练 step 的旅程</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>训练一步，从硬盘上的数据到更新后的参数，中间到底经过了什么？</div><div class="frame-c">整门课的地图。后面每个部分讲的都是这张图上的某一段、某一层。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元不依赖前面单元的内容，可以直接读。</p></div>
 <div class="story"><p>这一单元先不讲任何细节，只建立一张图。线索是：训练的一步是一条串联的管道 → 同一条管道可以分六层来看，这门课就是按这六层排的 → 管道上的“慢”只有四种 → 有五个思想会在各层反复出现。带着这张图读后面的内容，每学一样东西都知道它在哪里、和谁相连。</p></div>
 <ol class="thread"><li><a href="#c-p0-1-pipeline">训练的一步是一条串联的管道，最慢的一段决定速度</a></li><li><a href="#c-p0-1-layers">同一条管道分六层来看，每往下一层换一种语言</a></li><li><a href="#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></li><li><a href="#c-p0-1-themes">五个思想会在每一层反复出现</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -78,13 +79,13 @@
 <a class="next" href="0-2.html"><small>下一单元</small>0.2 度量语言：利用率、吞吐与 MFU</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

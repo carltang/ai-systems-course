@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=cef6441d">
+<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
 </head>
 <body>
 <main class="main">
@@ -30,6 +30,7 @@
 <section class="essence" id="essence">
 <h1 class="unit-title"><span>第 3 部分 · GPU 与 CUDA 执行模型</span>3.4 CUDA 性能清单</h1>
 <div class="frame"><div class="frame-q"><span>这一单元回答</span>kernel 写对了之后，怎样系统地让它变快？</div><div class="frame-c">承接 3.3：把硬件和内存层次的知识，变成一张可以逐项对照的优化清单。</div></div>
+<div class="before"><p class="before-title">学这一单元之前</p><p>这一单元直接用到前面 2 个单元里的 5 条：</p><ul><li><a class="before-unit" href="3-1.html">3.1 GPU 环境与第一次性能分析</a><a class="before-card" href="3-1.html#c-2-1-three-walls">程序慢，只有三种原因：算力、带宽、开销</a></li><li><a class="before-unit" href="3-3.html">3.3 计算与内存架构</a><a class="before-card" href="3-3.html#c-2-3-warp">warp：32 个线程听同一个口令</a><a class="before-card" href="3-3.html#c-2-3-latency-hiding">GPU 不躲开等待，而是用别的活把等待填满</a><a class="before-card" href="3-3.html#c-2-3-hierarchy">离计算越近的存储越快，也越小</a><a class="before-card" href="3-3.html#c-2-3-intensity">算术强度：每搬 1 字节，能做几次运算</a></li></ul><details class="before-path"><summary>从零学到这里，最少要读 4 个单元里的 10 条（按顺序列出）</summary><ul><li><a class="before-unit" href="0-1.html">0.1 一次训练 step 的旅程</a><a class="before-card" href="0-1.html#c-p0-1-pipeline">训练的一步是一条串联的管道，最慢的一段决定速度</a><a class="before-card" href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></li><li><a class="before-unit" href="3-1.html">3.1 GPU 环境与第一次性能分析</a><a class="before-card" href="3-1.html#c-2-1-cpu-gpu">CPU 是超跑，GPU 是公交</a><a class="before-card" href="3-1.html#c-2-1-async">Python 只是在点单：GPU 是异步执行的</a><a class="before-card" href="3-1.html#c-2-1-three-walls">程序慢，只有三种原因：算力、带宽、开销</a></li><li><a class="before-unit" href="3-2.html">3.2 第一个 CUDA kernel</a><a class="before-card" href="3-2.html#c-2-2-independent-blocks">块与块互不等待，所以同一个程序能在大卡小卡上都跑</a></li><li><a class="before-unit" href="3-3.html">3.3 计算与内存架构</a><a class="before-card" href="3-3.html#c-2-3-warp">warp：32 个线程听同一个口令</a><a class="before-card" href="3-3.html#c-2-3-latency-hiding">GPU 不躲开等待，而是用别的活把等待填满</a><a class="before-card" href="3-3.html#c-2-3-hierarchy">离计算越近的存储越快，也越小</a><a class="before-card" href="3-3.html#c-2-3-intensity">算术强度：每搬 1 字节，能做几次运算</a></li></ul></details></div>
 <div class="story"><p>上一单元得到一个判断标准（算术强度）和一个办法（分块）。这一单元把它扩展成一套系统的方法：先用 Roofline 判断 kernel 撞的是哪面墙 → 带宽这面墙上，访问方式本身就能差出几倍（合并访存）→ 执行这一侧，warp 内的分歧会浪费算力（分支发散）→ 线程开得太细也有代价（粗化）→ 最后收成一张清单。</p></div>
 <ol class="thread"><li><a href="#c-2-4-roofline">Roofline：先看你撞的是哪面墙</a></li><li><a href="#c-2-4-coalescing">合并访存：一个 warp 的 32 次读，最好合成一次</a></li><li><a href="#c-2-4-divergence">分支发散：同一个 warp 走两条路，就要跑两趟</a></li><li><a href="#c-2-4-coarsening">线程不是越多越好：有时让一个线程多干几份</a></li><li><a href="#c-2-4-checklist">优化清单的本质：让计算单元一直有活干</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
@@ -92,13 +93,13 @@
 <a class="next" href="3-5.html"><small>下一单元</small>3.5 并行模式：归约与扫描</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.19 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=cef6441d"></script>
-<script src="../assets/demos.js?v=cef6441d"></script>
-<script src="../assets/code.js?v=cef6441d"></script>
-<script src="../assets/motion.js?v=cef6441d"></script>
-<script src="../assets/theme.js?v=cef6441d"></script>
+<script src="../assets/reading.js?v=c39c029a"></script>
+<script src="../assets/demos.js?v=c39c029a"></script>
+<script src="../assets/code.js?v=c39c029a"></script>
+<script src="../assets/motion.js?v=c39c029a"></script>
+<script src="../assets/theme.js?v=c39c029a"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
