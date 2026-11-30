@@ -1,0 +1,95 @@
+GPU：1 × NVIDIA B300 SXM6 AC，148 个 SM，显存 268 GiB，L2 126 MiB
+PyTorch 2.15.0+cu132, Python 3.12.3
+CUDA 13.2, cuDNN 92600, 驱动 580.167.08
+按 2250 TFLOPS（BF16 稠密）、8.0 TB/s 预测
+输入：batch 2，16 个头，每头 128 维，bfloat16；误差是和 FP32 按公式算的结果比，取最大绝对误差
+
+════════════════════════════════════════════════════════════════════════
+非因果注意力
+════════════════════════════════════════════════════════════════════════
+     N 后端           正向  正向+反向  TFLOPS 占峰值  峰值显存     误差
+  1024  预测：MATH 每存一份 N×N 的 FP32 矩阵要 0.12 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math         0.63ms     1.45ms      41     2%   0.55GiB  1.5e-03
+       math·bf16    0.22ms     0.45ms     133     6%   0.28GiB  5.5e-03
+       efficient    0.14ms     0.55ms     109     5%   0.05GiB  1.5e-03
+       flash        0.06ms     0.23ms     258    11%   0.06GiB  1.5e-03
+       cudnn        0.03ms     0.14ms     435    19%   0.05GiB  3.7e-03
+  2048  预测：MATH 每存一份 N×N 的 FP32 矩阵要 0.50 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math         2.38ms     5.53ms      44     2%   2.11GiB  9.5e-04
+       math·bf16    1.06ms     1.53ms     158     7%   1.06GiB  6.2e-03
+       efficient    0.44ms     1.99ms     121     5%   0.11GiB  9.5e-04
+       flash        0.20ms     0.80ms     302    13%   0.13GiB  9.5e-04
+       cudnn        0.05ms     0.22ms    1089    48%   0.09GiB  1.3e-03
+  4096  预测：MATH 每存一份 N×N 的 FP32 矩阵要 2.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math         9.43ms    20.97ms      46     2%   8.22GiB  4.9e-04
+       math·bf16    3.65ms     5.38ms     179     8%   4.12GiB  2.4e-03
+       efficient    1.65ms     6.95ms     138     6%   0.22GiB  5.6e-04
+       flash        0.68ms     2.62ms     368    16%   0.25GiB  5.4e-04
+       cudnn        0.17ms     0.70ms    1383    61%   0.19GiB  6.4e-04
+  8192  预测：MATH 每存一份 N×N 的 FP32 矩阵要 8.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math        37.92ms    82.16ms      47     2%  32.44GiB
+       math·bf16   16.48ms    23.23ms     166     7%  16.25GiB
+       efficient    6.48ms    27.29ms     141     6%   0.44GiB
+       flash        2.66ms    10.02ms     384    17%   0.50GiB
+       cudnn        0.58ms     2.53ms    1521    68%   0.38GiB
+ 16384  预测：MATH 每存一份 N×N 的 FP32 矩阵要 32.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math       136.12ms   313.91ms      49     2% 128.88GiB
+       math·bf16   47.64ms    73.96ms     208     9%  64.50GiB
+       efficient   25.68ms   109.38ms     141     6%   0.88GiB
+       flash       10.53ms    39.28ms     392    17%   1.00GiB
+       cudnn        2.29ms    11.82ms    1303    58%   0.75GiB
+ 32768  预测：MATH 每存一份 N×N 的 FP32 矩阵要 128.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math        显存不够
+       math·bf16   显存不够
+       efficient  101.50ms   437.52ms     141     6%   1.76GiB
+       flash       41.90ms   155.66ms     396    18%   2.01GiB
+       cudnn       10.88ms    47.52ms    1296    58%   1.51GiB
+
+════════════════════════════════════════════════════════════════════════
+因果（causal）注意力
+════════════════════════════════════════════════════════════════════════
+     N 后端           正向  正向+反向  TFLOPS 占峰值  峰值显存     误差
+  1024  预测：MATH 每存一份 N×N 的 FP32 矩阵要 0.12 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math         1.01ms     1.76ms      17     1%   0.55GiB  7.8e-03
+       math·bf16    0.34ms     0.53ms      57     3%   0.28GiB  1.6e-02
+       efficient    0.11ms     0.47ms      64     3%   0.05GiB  8.0e-03
+       flash        0.06ms     0.22ms     135     6%   0.06GiB  8.0e-03
+       cudnn        0.04ms     0.14ms     215    10%   0.05GiB  8.0e-03
+  2048  预测：MATH 每存一份 N×N 的 FP32 矩阵要 0.50 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math         2.90ms     6.04ms      20     1%   2.11GiB  7.8e-03
+       math·bf16    1.53ms     1.99ms      60     3%   1.06GiB  1.8e-02
+       efficient    0.30ms     1.29ms      93     4%   0.11GiB  8.6e-03
+       flash        0.15ms     0.58ms     209     9%   0.13GiB  8.6e-03
+       cudnn        0.04ms     0.14ms     840    37%   0.09GiB  8.6e-03
+  4096  预测：MATH 每存一份 N×N 的 FP32 矩阵要 2.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math        11.27ms    22.82ms      21     1%   8.22GiB  7.7e-03
+       math·bf16    5.17ms     6.90ms      70     3%   4.12GiB  1.6e-02
+       efficient    0.98ms     4.22ms     114     5%   0.22GiB  9.0e-03
+       flash        0.46ms     1.77ms     271    12%   0.25GiB  9.0e-03
+       cudnn        0.11ms     0.41ms    1169    52%   0.19GiB  9.0e-03
+  8192  预测：MATH 每存一份 N×N 的 FP32 矩阵要 8.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math        45.33ms    89.61ms      21     1%  32.44GiB
+       math·bf16   23.05ms    29.80ms      65     3%  16.25GiB
+       efficient    3.50ms    15.08ms     128     6%   0.44GiB
+       flash        1.57ms     5.94ms     324    14%   0.50GiB
+       cudnn        0.35ms     1.39ms    1388    62%   0.38GiB
+ 16384  预测：MATH 每存一份 N×N 的 FP32 矩阵要 32.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math       164.48ms   342.26ms      22     1% 128.88GiB
+       math·bf16   73.10ms    99.39ms      77     3%  64.50GiB
+       efficient   13.26ms    57.51ms     134     6%   0.88GiB
+       flash        5.69ms    21.82ms     353    16%   1.00GiB
+       cudnn        1.28ms     6.07ms    1268    56%   0.75GiB
+ 32768  预测：MATH 每存一份 N×N 的 FP32 矩阵要 128.00 GiB，其余后端不存它；不指定后端时 PyTorch 选 cudnn
+       math        显存不够
+       math·bf16  232.85ms   343.12ms      90     4% 257.00GiB
+       efficient   51.64ms   225.12ms     137     6%   1.76GiB
+       flash       21.75ms    83.33ms     369    16%   2.01GiB
+       cudnn        5.70ms    23.78ms    1294    58%   1.51GiB
+
+看什么：
+  1. 显存：math 的峰值显存随 N² 增长（N 翻倍约翻四倍），三个融合后端随 N 线性增长。从哪个 N 开始 math 装不下？
+  2. 速度：math 和 math·bf16 差多少，就是换成 FP32 的代价；math·bf16 和融合后端差多少，主要是把 N×N 矩阵写进显存再读出来的代价（4.4）。
+  3. 三个融合后端谁最快？在 H100 和 B200 上是不是同一个？不指定后端时 PyTorch 选的是不是最快的？
+  4. 误差：三个融合后端都是精确算法，不是近似；误差来自 BF16 的舍入。math 先转 FP32，误差应该最小。
+
+结果也写进了 l1_sdpa-B300.json（不含主机名），可以直接发回来。

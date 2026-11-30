@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.18（2026-11-30）
+
+第一批 GPU 实验的结果写进课程，都是在一块 B300 上实测的，标明了硬件和软件版本：4.4 加一个选读，比较 SDPA 四个后端的时间、显存和误差，配一张图；0.2 加一个选读，讲怎样把一个矩阵乘法计时计对，以及满载时功耗上限把频率从约 1980 MHz 压到约 1200 MHz、官方峰值不是按最高频率算的；3.6 加一个选读，量发一次令要多久、CUDA Graph 省下多少。4.4 补上一句：输入是 BF16 时，math 后端默认先转成 FP32 再算。实验脚本和原始结果放在仓库的 labs/ 里。
+
+The first GPU lab results are in the course, all measured on one B300, with the hardware and software versions given: a further reading in 4.4 compares the time, memory and error of SDPA's four backends, with a drawing; one in 0.2 shows how to time a matrix multiplication correctly, and how at full load the power limit pulls the clock from about 1980 MHz to about 1200 MHz, and that the published peak is not at the maximum clock; one in 3.6 measures how long giving an order takes and what a CUDA Graph saves. 4.4 now also says that with BF16 inputs the math backend converts to FP32 first by default. The lab scripts and their raw results are in the repository's labs/.
+
 ## 1.17（2026-11-30）
 
 首页和“关于”页加上说明：这门课由 Zongyao Tang 在 Claude 协助下编写，用于自学和提升，难免有错误，责任在作者；欢迎发邮件或在 GitHub 上提 issue 指正。每个单元末尾加上“报告错误”的入口，自动带上单元编号。

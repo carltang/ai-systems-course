@@ -6,9 +6,11 @@
 
 页面由课程的源文件生成，不要直接改这里的 HTML；来历和需要留心的地方见 `about.html`。
 
+`labs/` 里是课程的 GPU 实验：脚本，以及在 B300 上跑出的原始结果。
+
 这门课由 Zongyao Tang 在 Claude 协助下编写，用于自学和提升，难免有错误。发现问题欢迎在 issues 里提出，或发邮件到 zytangster [at] gmail.com。
 
-现在是 1.17 版（2026-11-30），历次更新见 `CHANGELOG.md`。
+现在是 1.18 版（2026-11-30），历次更新见 `CHANGELOG.md`。
 
 Zongyao Tang、Claude 编著。© 2026 Zongyao Tang，以 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 许可分享：须署名、不得商用、改编后以同样的许可分享。
 
@@ -18,8 +20,10 @@ A course that explains the principles: what one training step actually goes thro
 
 The English edition is in `en/`: the same 45 units, drawings and demos, translated by AI (Anthropic's Claude) from the Chinese edition, which is the reference. The pages are generated from the course's sources; please do not edit the HTML here. See `en/about.html` for how the course came about.
 
+`labs/` holds the course's GPU labs: the scripts, and the raw results they gave on a B300.
+
 The course was written by Zongyao Tang with the help of Claude, for his own study, and errors are unavoidable. Please report problems in the issues, or email zytangster [at] gmail.com.
 
-This is version 1.17 (2026-11-30); `CHANGELOG.md` lists every update.
+This is version 1.18 (2026-11-30); `CHANGELOG.md` lists every update.
 
 By Zongyao Tang & Claude. © 2026 Zongyao Tang, shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution, non-commercial, share alike.
