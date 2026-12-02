@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.21（2026-12-02）
+
+第 0 部分按同一张清单核对了一遍：数字逐个复算（MFU 的例子、一层的时间账、B300 实测的换算、共享内存的页数都对得上），改了五处。0.1：一步训练的环节，摘要里数成七个、讲解和图里是六个，统一成六个。0.3：把 1 纳秒放大成 1 秒的比方里，一次网络往返（几十到几百微秒）写成了“一天到几天”，应为“几小时到几天”。0.2：bf16、Tensor Core、SM 第一次出现时各加半句说明和要讲它的单元；指向 1.5 的一处改成“会算”。0.3：源码导读末尾一句写课时留下的话，换成 2.4 实际做的事。
+
+Part 0 has been checked against one list: every figure recomputed (the MFU example, the budget of one layer, the conversions of the B300 measurements and the page count for shared memory all hold), and five places changed. 0.1: the stages of a training step were counted as seven in the summary and six in the explanation and the drawing; they are six everywhere now. 0.3: in the picture that stretches 1 nanosecond to 1 second, a network round trip (tens to hundreds of microseconds) was given as "a day to several days"; it is a few hours to several days. 0.2: bf16, Tensor Core and SM each get half a sentence and the unit that covers them where they first appear; a reference to 1.5 now points forward. 0.3: the last sentence of the source-reading fold, a note left from writing the course, now says what 2.4 does.
+
 ## 1.20（2026-11-30）
 
 每个单元开头加了“学这一单元之前”：这一单元直接用到前面哪几个单元的哪几条原理；再往前追，从零学到这里最少要读哪些（点开按顺序列出）。数据来自每条原理标注的“承接”，课程网站和应用里显示的一样。3.6 的选读补了一段：1 GiB 的复制录进 CUDA Graph 以后慢了一半，因为驱动换了一个 kernel 来做；用了 CUDA Graph，要测图里的那个版本。

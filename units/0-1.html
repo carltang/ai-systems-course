@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
+<link rel="stylesheet" href="../assets/site.css?v=d8ba8d07">
 </head>
 <body>
 <main class="main">
@@ -34,10 +34,10 @@
 <ol class="thread"><li><a href="#c-p0-1-pipeline">训练的一步是一条串联的管道，最慢的一段决定速度</a></li><li><a href="#c-p0-1-layers">同一条管道分六层来看，每往下一层换一种语言</a></li><li><a href="#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a></li><li><a href="#c-p0-1-themes">五个思想会在每一层反复出现</a></li></ol>
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
 <li class="icard" id="c-p0-1-pipeline"><h3><span class="i-num">1</span>训练的一步是一条串联的管道，最慢的一段决定速度</h3>
-<p class="i-essence">一步训练要依次经过：从存储读数据 → CPU 解码和预处理 → 组成 batch 放进锁页内存 → 拷到 GPU → 前向和反向计算 → 多卡之间同步梯度 → 优化器更新参数。这些环节首尾相接，任何一段慢了，后面的都得等。</p>
+<p class="i-essence">一步训练要依次经过六个环节：从存储读数据并在 CPU 上解码、预处理 → 组成 batch 放进锁页内存 → 拷到 GPU → 前向和反向计算 → 多卡之间同步梯度 → 优化器更新参数。这些环节首尾相接，任何一段慢了，后面的都得等。</p>
 <div class="i-detail"><figure class="fig"><img src="../assets/figures/pipeline.svg" alt="一步训练的六个环节，以及四种“等”各自出现在哪一段（四种等在第 3 条细讲）" loading="lazy"><figcaption>一步训练的六个环节，以及四种“等”各自出现在哪一段（四种等在第 3 条细讲）</figcaption></figure><p>把 <code>loss.backward()</code> 前后发生的事按时间排开，一步训练是这样走的：</p><ol><li><strong>存储 → CPU</strong>：从磁盘或网络存储读出原始数据，解码（图片解压、文本分词）、做数据增强。这一段用的是 CPU。</li><li><strong>CPU → 锁页内存</strong>：把若干样本拼成一个 batch，放进一块“钉住”的内存（为什么要钉住，见 0.3）。</li><li><strong>内存 → GPU</strong>：通过 PCIe 把 batch 拷进显存。</li><li><strong>前向和反向</strong>：GPU 执行成百上千个 kernel，算出损失和梯度。</li><li><strong>梯度同步</strong>：多卡训练时，各张卡的梯度要通过 NVLink 或网络汇总（all-reduce）。</li><li><strong>优化器</strong>：用梯度更新参数。</li></ol><p>关键在“串联”两个字。假设第 4 步 GPU 每秒能处理 1000 个样本，但第 1 步 CPU 每秒只能准备好 300 个，那么整体就是每秒 300 个，GPU 有七成时间在空等。这时给 GPU 换更快的型号、把 kernel 优化得再好，都没有任何效果。</p><p>实际情况会更好一点，因为相邻的环节可以<strong>重叠</strong>：GPU 在算这一个 batch 时，CPU 已经在准备下一个；反向传播还在进行时，已经算好的那部分梯度可以先发出去同步。重叠能把各段的时间“叠”起来而不是“加”起来，但改变不了一个事实：<mark>长期来看，流量由最窄的那一段决定</mark>。</p><p>这门课后面的每个部分，都是在把其中某一段讲透：第 2 部分讲 1–3 步和框架怎么驱动第 4 步，第 3、4 部分讲第 4 步内部，第 5、6、7 部分讲第 5 步。</p></div>
 <details class="i-more"><summary>排查：从现象判断瓶颈在管道的哪一段</summary><div class="i-detail"><p>拿到一个“训练慢”或“GPU 利用率低”的问题，按这个顺序问，每一步都把范围缩小一半：</p><p><strong class="h">先看 GPU 是不是一直在忙。</strong> 看一段时间线（profiler 的 trace，或者每秒采样的利用率）：</p><ul><li>GPU 时忙时闲、有规律的空白：GPU 在等别人。接着看空白的时候谁在忙。</li><li>GPU 一直在忙，但吞吐低：问题在计算本身，跳到最后一条。</li></ul><p><strong class="h">GPU 空着的时候，CPU 在干什么？</strong></p><ul><li>数据加载的进程把 CPU 占满了：瓶颈在第 1–2 步（数据供给）。验证办法是把同一个 batch 反复喂给模型、完全不读数据，如果吞吐大幅上升，就确认了。</li><li>主进程的一个核占满、在执行 Python：瓶颈是“发令”太慢（开销），常见于模型小、算子多的情况。</li><li>CPU 也不忙：可能在等存储或网络 IO，或者在等别的卡。</li></ul><p><strong class="h">多卡时，单卡跑是不是正常？</strong> 同样的配置只用一张卡，如果每张卡的吞吐明显更高，说明损失出在第 5 步（通信），或者某一张卡、某一条链路拖慢了大家。</p><p><strong class="h">GPU 一直在忙但还是慢。</strong> 这时才值得深入 kernel：找出最耗时的两三个 kernel，判断它们是算力受限还是带宽受限（第 3 部分的 Roofline）。</p><p>这个顺序的道理是：越靠前的检查越便宜，而且前面几步的问题最常见。很多“GPU 性能问题”其实是数据加载问题。</p></div></details>
-<p class="i-analogy"><b>打个比方</b>像一条装配流水线：七个工位里只要有一个每分钟只能过 10 件，整条线每分钟就只能出 10 件，其余工位再快也只是多等。</p>
+<p class="i-analogy"><b>打个比方</b>像一条装配流水线：六个工位里只要有一个每分钟只能过 10 件，整条线每分钟就只能出 10 件，其余工位再快也只是多等。</p>
 <p class="i-impl">所以优化的第一步永远是找出最慢的那一段。在不是瓶颈的环节上花力气，整体速度一点都不会变。</p>
 <div class="i-builds">后面会用到 <a href="0-1.html#c-p0-1-layers">同一条管道分六层来看，每往下一层换一种语言</a><a href="0-1.html#c-p0-1-waits">跑不满时，先问 GPU 在等什么：数据、计算、发令、别的卡</a><a href="0-2.html#c-p0-2-attribution">把一步的时间拆开：每一段各占多少</a><a href="0-3.html#c-p0-3-process">进程、线程与 GIL：为什么数据加载要开多个进程</a></div>
 </li>
@@ -79,13 +79,13 @@
 <a class="next" href="0-2.html"><small>下一单元</small>0.2 度量语言：利用率、吞吐与 MFU</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.21 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=c39c029a"></script>
-<script src="../assets/demos.js?v=c39c029a"></script>
-<script src="../assets/code.js?v=c39c029a"></script>
-<script src="../assets/motion.js?v=c39c029a"></script>
-<script src="../assets/theme.js?v=c39c029a"></script>
+<script src="../assets/reading.js?v=d8ba8d07"></script>
+<script src="../assets/demos.js?v=d8ba8d07"></script>
+<script src="../assets/code.js?v=d8ba8d07"></script>
+<script src="../assets/motion.js?v=d8ba8d07"></script>
+<script src="../assets/theme.js?v=d8ba8d07"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

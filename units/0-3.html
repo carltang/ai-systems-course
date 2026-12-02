@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=c39c029a">
+<link rel="stylesheet" href="../assets/site.css?v=d8ba8d07">
 </head>
 <body>
 <main class="main">
@@ -37,7 +37,7 @@
 <li class="icard" id="c-p0-3-latency"><h3><span class="i-num">1</span>存储层次：数据每远一层，就慢一到三个数量级</h3>
 <p class="i-essence">离处理器最近的缓存，访问一次约 1 纳秒；主内存约 100 纳秒；固态硬盘约 100 微秒；经过普通网络取一次数据，也要几十到几百微秒。每一层之间差的不是几倍，而是几十到上千倍。</p>
 <div class="i-detail"><p>计算机里的存储是分层的，原因很简单：又快又大的存储造不出来，或者贵得用不起。于是用少量很快的存储放最常用的数据，用大量较慢的存储放其余的。</p><p>大致的量级（不同硬件有出入，记住数量级就够了）：</p><ul><li>CPU 一级缓存：约 1 纳秒，几十 KB</li><li>主内存：约 100 纳秒，几十到几百 GB</li><li>NVMe 固态硬盘：约 100 微秒（10 万纳秒）</li><li>数据中心内的一次普通网络往返：几十到几百微秒，和固态硬盘在同一个量级</li></ul><figure class="fig"><img src="../assets/figures/latency-ladder.svg" alt="每远一层慢一到三个数量级（量级，不是精确值）" loading="lazy"><figcaption>每远一层慢一到三个数量级（量级，不是精确值）</figcaption></figure><p>这套层次能工作，靠的是<strong>局部性</strong>：程序在一小段时间里，往往反复访问同一小片数据（时间局部性），或者访问相邻的数据（空间局部性）。所以把刚用过的和它旁边的数据放进快的那一层，大多数访问就都落在快的地方。</p><p>反过来，如果程序的访问方式破坏了局部性，比如在一个大数组里随机跳着读，每次都要去慢的那一层，速度就会差出几十倍，而代码看起来没有任何区别。</p><p>GPU 有一套自己的存储层次（寄存器、共享内存、缓存、显存，3.3 会讲），规律完全一样。整门课里凡是带“分块”“缓存”“不落地”字样的技术，都是在同一个问题上做文章：<mark>怎样让数据待在近处，并在那里被多用几次</mark>。</p></div>
-<p class="i-analogy"><b>打个比方</b>把 1 纳秒放大成 1 秒：从缓存取数据是 1 秒，从内存取是 2 分钟，从固态硬盘取是 1 天多，经过普通网络取一次也要一天到几天。</p>
+<p class="i-analogy"><b>打个比方</b>把 1 纳秒放大成 1 秒：从缓存取数据是 1 秒，从内存取是 2 分钟，从固态硬盘取是 1 天多，经过普通网络取一次也要几小时到几天。</p>
 <p class="i-impl">所以“把要用的数据放在近处”是所有性能优化的第一原则。GPU 上的分块、Flash Attention、KV cache，本质都是这一条。</p>
 <div class="i-builds">后面会用到 <a href="0-3.html#c-p0-3-pinned">内存里的数据会被操作系统挪动，交给设备之前要先“钉住”</a><a href="2-1.html#c-p2-1-views">view、转置、切片只改说明，不拷贝数据</a><a href="7-4.html#c-p7-4-distributed">分布式的检查点：每个进程各存各的，而且不让训练停下来等</a><a href="7-4.html#c-p7-4-data">大规模数据读取：把海量小文件打包成分片，顺序地读</a></div>
 </li>
@@ -45,7 +45,7 @@
 <li class="icard" id="c-p0-3-pinned"><h3><span class="i-num">2</span>内存里的数据会被操作系统挪动，交给设备之前要先“钉住”</h3>
 <p class="i-essence">程序看到的内存地址是虚拟的，操作系统随时可能把背后的物理内存页换个位置，甚至换出到磁盘。设备要直接读写一块内存，这块内存就必须被锁定在物理位置上，这叫锁页内存（pinned 或 page-locked memory）。</p>
 <div class="i-detail"><p>先回顾虚拟内存。每个进程以为自己独占一大片连续的内存，实际上操作系统把这片“虚拟地址”切成一页一页（通常每页 4KB），再映射到物理内存的某些页上。这层映射让操作系统有很大的自由：</p><ul><li>物理内存紧张时，把不常用的页写到磁盘上（换出），腾出空间；</li><li>为了整理碎片，把一页数据从一个物理位置搬到另一个位置。</li></ul><p>程序完全感觉不到，因为它只认虚拟地址。</p><p>但设备不一样。GPU 或网卡要直接从内存取数据时（下一节的 DMA），用的是物理地址。如果传输到一半，操作系统把这一页挪走了，设备就会读到错误的内容。所以交给设备之前，必须告诉操作系统：<mark>这些页不许换出、不许移动</mark>。这就是“锁页”。</p><p>落到 PyTorch 上：</p><ul><li>普通张量在可分页的内存里。执行 <code>.cuda()</code> 时，CUDA 驱动要先把数据复制到它自己的一块锁页中转区，再从那里传给 GPU。两次拷贝，而且这个过程会占住 CPU。</li><li>锁页张量可以直接传，只有一次拷贝；并且可以做成异步的（<code>non_blocking=True</code>）：CPU 发起传输后立刻去干别的，由硬件在后台完成。</li></ul><p>锁页不是免费的。被锁住的内存操作系统不能再灵活调配，锁得太多，整台机器可用的内存就少了，反而可能变慢。所以只锁那些马上要送进 GPU 的数据。</p><p>后面讲 RDMA 时你会再次遇到它：网卡要直接读写应用的内存，同样要求这块内存先“注册”，注册做的第一件事就是锁页。</p></div>
-<details class="i-more"><summary>源码导读：DataLoader 的 pin_memory 做了什么</summary><div class="i-detail"><p>这是一个很适合入门的源码阅读点，代码短，而且每一行都能对上刚才讲的原理。</p><p><strong class="h">去哪里看</strong>：PyTorch 仓库的 <code>torch/utils/data/_utils/pin_memory.py</code>，以及 <code>torch/utils/data/dataloader.py</code> 里创建线程的部分。</p><p><strong class="h">主流程</strong>（读的时候抓这条线）：</p><ul><li>DataLoader 的各个 worker 进程把准备好的 batch 放进一个队列。</li><li>当 <code>pin_memory=True</code> 时，主进程里会多起一个<strong>线程</strong>，运行 <code>_pin_memory_loop</code>：它不断从队列里取出 batch，对里面的每个张量调用 <code>.pin_memory()</code>，再放进另一个队列。</li><li>训练循环从第二个队列取到的，就已经是锁页的张量了。</li></ul><p><strong class="h">值得想一想的三个问题</strong>（答案都在刚才的讲解和 0.3 的最后一节里）：</p><ul><li>为什么锁页这一步放在主进程的一个线程里做，而不是在 worker 进程里做？（锁页内存属于某个进程；在 worker 里锁了，传回主进程时还得再拷一次。）</li><li>为什么可以用线程而不用担心 GIL？（<code>.pin_memory()</code> 的主要工作是内存拷贝，在 C++ 里执行，执行时会释放 GIL。）</li><li>如果只设了 <code>pin_memory=True</code>，但 <code>.cuda()</code> 时没有写 <code>non_blocking=True</code>，会怎样？（少了一次拷贝，但传输仍然是同步的，CPU 要等它完成，重叠的好处没有拿到。）</li></ul><p><strong class="h">对应的排查经验</strong>：如果 profiler 里看到 <code>pin_memory</code> 相关的线程很忙、或者取 batch 的等待时间很长，说明锁页这一步本身成了瓶颈，通常是 batch 很大或者内存紧张。写到 2.4（数据供给）时会再回到这段代码，读的时候请对照当时的源码核对细节。</p></div></details>
+<details class="i-more"><summary>源码导读：DataLoader 的 pin_memory 做了什么</summary><div class="i-detail"><p>这是一个很适合入门的源码阅读点，代码短，而且每一行都能对上刚才讲的原理。</p><p><strong class="h">去哪里看</strong>：PyTorch 仓库的 <code>torch/utils/data/_utils/pin_memory.py</code>，以及 <code>torch/utils/data/dataloader.py</code> 里创建线程的部分。</p><p><strong class="h">主流程</strong>（读的时候抓这条线）：</p><ul><li>DataLoader 的各个 worker 进程把准备好的 batch 放进一个队列。</li><li>当 <code>pin_memory=True</code> 时，主进程里会多起一个<strong>线程</strong>，运行 <code>_pin_memory_loop</code>：它不断从队列里取出 batch，对里面的每个张量调用 <code>.pin_memory()</code>，再放进另一个队列。</li><li>训练循环从第二个队列取到的，就已经是锁页的张量了。</li></ul><p><strong class="h">值得想一想的三个问题</strong>（答案都在刚才的讲解和 0.3 的最后一节里）：</p><ul><li>为什么锁页这一步放在主进程的一个线程里做，而不是在 worker 进程里做？（锁页内存属于某个进程；在 worker 里锁了，传回主进程时还得再拷一次。）</li><li>为什么可以用线程而不用担心 GIL？（<code>.pin_memory()</code> 的主要工作是内存拷贝，在 C++ 里执行，执行时会释放 GIL。）</li><li>如果只设了 <code>pin_memory=True</code>，但 <code>.cuda()</code> 时没有写 <code>non_blocking=True</code>，会怎样？（少了一次拷贝，但传输仍然是同步的，CPU 要等它完成，重叠的好处没有拿到。）</li></ul><p><strong class="h">对应的排查经验</strong>：如果 profiler 里看到 <code>pin_memory</code> 相关的线程很忙、或者取 batch 的等待时间很长，说明锁页这一步本身成了瓶颈，通常是 batch 很大或者内存紧张。2.4（数据供给）会再回到这段代码，把锁页这一站放回整条数据管线里看。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像图书馆的书：平时管理员可以随意调整书的位置，你凭索书号总能找到。但如果要让快递员直接上门取某一本，就得先告诉管理员：这本书在取走之前不许动。</p>
 <p class="i-impl">所以往 GPU 拷数据时，从锁页内存出发可以直接传；从普通内存出发，驱动得先把数据复制到一块锁页的中转区，多一次拷贝。这就是 DataLoader 里 pin_memory=True 的由来。</p>
 <div class="i-builds">承接 <a href="0-3.html#c-p0-3-latency">存储层次：数据每远一层，就慢一到三个数量级</a></div>
@@ -98,13 +98,13 @@ print(len(ForkingPickler.dumps(x)))       # 几百字节：句柄和形状</pre>
 <a class="next" href="1-1.html"><small>下一单元</small>1.1 神经网络与反向传播</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.20 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.21 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=c39c029a"></script>
-<script src="../assets/demos.js?v=c39c029a"></script>
-<script src="../assets/code.js?v=c39c029a"></script>
-<script src="../assets/motion.js?v=c39c029a"></script>
-<script src="../assets/theme.js?v=c39c029a"></script>
+<script src="../assets/reading.js?v=d8ba8d07"></script>
+<script src="../assets/demos.js?v=d8ba8d07"></script>
+<script src="../assets/code.js?v=d8ba8d07"></script>
+<script src="../assets/motion.js?v=d8ba8d07"></script>
+<script src="../assets/theme.js?v=d8ba8d07"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

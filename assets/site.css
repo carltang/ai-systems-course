@@ -248,6 +248,17 @@ a.src:hover { border-color: var(--accent); color: var(--accent); }
     .demo-toggle button, .demo-button { padding: 9px 14px; }
 }
 @media print { .demo { display: none; } .fig.has-demo .demo-fallback { display: inline; } }
+/* ── A map the reader can work with (static/js/maps.js): the drawing itself, in the demos' frame ── */
+.map-demo .demo-stage svg { display: block; width: 100%; height: auto; }
+.map-demo .place, .map-demo .region { cursor: pointer; outline: none; }
+.map-demo .place:hover circle + circle, .map-demo .place:focus-visible circle + circle { stroke: #c0392b; stroke-width: 2.4; }
+.map-demo .region:hover path, .map-demo .region:focus-visible path, .map-demo .region.on path { fill-opacity: .8; stroke-width: 2; }
+/* room for the longest note, so the panel keeps its height whatever the reader asks about */
+.map-info { margin: 14px 0 0; padding: 12px 14px; min-height: calc(2 * 1.7em + 24px); border-radius: 14px; background: var(--d-well); box-shadow: inset 0 0 0 1px var(--d-line);
+            font-size: 13.5px; line-height: 1.7; color: var(--d-soft); text-align: left; }
+.map-info b { margin-right: 10px; font-weight: 600; color: var(--d-ink); }
+.map-demo .demo-readout-value { font-family: var(--k-sans); font-size: 16px; }
+@media (max-width: 720px) { .map-info { min-height: calc(4 * 1.7em + 24px); font-size: 13px; } .map-demo .demo-readout-value { font-size: 14.5px; } }
 
 /* ── Full-screen reading: the app's own chrome steps aside and only the lesson is left ── */
 .read-toggle { font: inherit; font-size: 13px; padding: 3px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text-secondary); cursor: pointer; margin-left: auto; }
