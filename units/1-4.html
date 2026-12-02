@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=d8ba8d07">
+<link rel="stylesheet" href="../assets/site.css?v=1afb0465">
 </head>
 <body>
 <main class="main">
@@ -45,7 +45,7 @@
 <li class="i-lead">用注意力做语言模型时，有一条必须遵守的限制。</li>
 <li class="icard" id="c-1-3-causal"><h3><span class="i-num">2</span>因果掩码：训练时整段并行，生成时一词一词</h3>
 <p class="i-essence">解码器预测下一个词时，不能偷看后面的词。做法是把注意力里“未来位置”的分数设为负无穷，softmax 之后权重就是 0。这样一段文本里每个位置的预测可以同时计算。</p>
-<div class="i-detail"><p><strong class="h">语言模型的任务。</strong> 给定前面的词，预测下一个词。训练数据是大量的文本：对文本里的每一个位置，前面的内容是输入，这个位置实际的词是答案。</p><p><strong class="h">限制。</strong> 预测第 t 个词时，模型不能用到第 t 个及以后的词，否则就是看着答案答题。但注意力让每个位置能看到所有位置，包括后面的。</p><p><strong class="h">掩码。</strong> 在做 softmax 之前，把分数矩阵里“后面的位置”对应的分数改成负无穷。softmax 之后，这些位置的权重是 0，等于不存在。第 t 个位置于是只从第 1 到第 t 个位置取信息。分数矩阵是 N×N 的，被遮住的是它的上三角那一半。</p><figure class="fig"><img src="../assets/figures/causal-mask.svg" alt="被遮住的是分数矩阵的上三角" loading="lazy"><figcaption>被遮住的是分数矩阵的上三角</figcaption></figure><p><strong class="h">训练：一次算完所有位置。</strong> 把一整段 N 个词的文本送进模型。有了掩码，第 t 个位置的输出只依赖前 t 个词，所以它可以合法地用来预测第 t+1 个词。N 个位置的输出同时算出来，就同时得到了 N 个预测、N 个损失。一段文本相当于 N 个训练样本，而计算是一次完成的，全是大矩阵运算。这种做法叫 teacher forcing：每个位置看到的“前文”都是真实的文本。</p><p><strong class="h">生成：一次一个。</strong> 生成时没有现成的文本。要先算出第一个词，把它接到输入后面，才能算第二个词，依此类推。第 t+1 步的输入依赖第 t 步的输出，这个依赖关系无法并行。</p><p><strong class="h">同一个模型，两种完全不同的计算。</strong></p><table><thead><tr><th></th><th>训练</th><th>生成</th></tr></thead><tbody><tr><td>一次处理</td><td>整段的所有位置</td><td>一个新位置</td></tr><tr><td>主要运算</td><td>大矩阵 × 大矩阵</td><td>大矩阵 × 向量</td></tr><tr><td>瓶颈</td><td>算力（及其余算子的带宽）</td><td>显存带宽</td></tr><tr><td>每步之间</td><td>无依赖，可以大 batch</td><td>有依赖，必须串行</td></tr></tbody></table><p>为什么“矩阵乘向量”是带宽受限的，并由此估算单用户生成速度的上限，4.1 会讲。同样是因为掩码保证了“前面位置的结果不受后面影响”，生成时才能把前面位置的 K、V 缓存起来反复用（4.1 的 KV cache）。</p><p>所以<mark>这一条小小的掩码，是训练系统和推理系统走上两条不同道路的分岔点</mark>。第 9 部分讲的全是它的后果。</p></div>
+<div class="i-detail"><p><strong class="h">语言模型的任务。</strong> 给定前面的词，预测下一个词。训练数据是大量的文本：对文本里的每一个位置，前面的内容是输入，这个位置实际的词是答案。</p><p><strong class="h">限制。</strong> 预测第 t 个词时，模型不能用到第 t 个及以后的词，否则就是看着答案答题。但注意力让每个位置能看到所有位置，包括后面的。</p><p><strong class="h">掩码。</strong> 在做 softmax 之前，把分数矩阵里“后面的位置”对应的分数改成负无穷。softmax 之后，这些位置的权重是 0，等于不存在。第 t 个位置于是只从第 1 到第 t 个位置取信息。分数矩阵是 N×N 的，被遮住的是它的上三角那一半。</p><figure class="fig"><img src="../assets/figures/causal-mask.svg" alt="被遮住的是分数矩阵的上三角" loading="lazy"><figcaption>被遮住的是分数矩阵的上三角</figcaption></figure><p><strong class="h">训练：一次算完所有位置。</strong> 把一整段文本的前 N 个词送进模型。有了掩码，第 t 个位置的输出只依赖前 t 个词，所以它可以合法地用来预测第 t+1 个词。N 个位置的输出同时算出来，就同时得到了 N 个预测。</p><p><strong class="h">N 个预测，N 个损失。</strong> 每个预测的答案都现成：第 t 个位置要猜的那个词，文本里就写着。所以每个位置都能对一次答案，各算出一个损失（1.2 讲过的交叉熵：模型给正确的那个词的概率越低，损失越大）。拿“今天 天气 很 好”来说：</p><table><thead><tr><th>位置</th><th>它能看到的</th><th>它要猜的词（答案在文本里）</th><th>得到</th></tr></thead><tbody><tr><td>1</td><td>今天</td><td>天气</td><td>损失 1</td></tr><tr><td>2</td><td>今天 天气</td><td>很</td><td>损失 2</td></tr><tr><td>3</td><td>今天 天气 很</td><td>好</td><td>损失 3</td></tr></tbody></table><p>把这 N 个损失取平均，就是这段文本的损失；对它做一次反向传播，所有位置的对错就一起用来改参数。所以一段 N 个词的文本相当于 N 道练习题，而计算是一次完成的，全是大矩阵运算。这种做法叫 teacher forcing：每个位置看到的“前文”都是真实的文本，不是模型自己前面猜出来的。</p><p><strong class="h">生成：一次一个。</strong> 生成时没有现成的文本。要先算出第一个词，把它接到输入后面，才能算第二个词，依此类推。第 t+1 步的输入依赖第 t 步的输出，这个依赖关系无法并行。</p><p><strong class="h">同一个模型，两种完全不同的计算。</strong></p><table><thead><tr><th></th><th>训练</th><th>生成</th></tr></thead><tbody><tr><td>一次处理</td><td>整段的所有位置</td><td>一个新位置</td></tr><tr><td>主要运算</td><td>大矩阵 × 大矩阵</td><td>大矩阵 × 向量</td></tr><tr><td>瓶颈</td><td>算力（及其余算子的带宽）</td><td>显存带宽</td></tr><tr><td>每步之间</td><td>无依赖，可以大 batch</td><td>有依赖，必须串行</td></tr></tbody></table><p>为什么“矩阵乘向量”是带宽受限的，并由此估算单用户生成速度的上限，4.1 会讲。同样是因为掩码保证了“前面位置的结果不受后面影响”，生成时才能把前面位置的 K、V 缓存起来反复用（4.1 的 KV cache）。</p><p>所以<mark>这一条小小的掩码，是训练系统和推理系统走上两条不同道路的分岔点</mark>。第 9 部分讲的全是它的后果。</p></div>
 <p class="i-analogy"><b>打个比方</b>像做填空题时用纸盖住后面的答案：整张卷子可以同时做，但每道题只能看它前面的内容。</p>
 <p class="i-impl">所以训练能把一整段文本一次算完，高度并行；生成却必须一个 token 接一个 token 地来。推理（9.1）的瓶颈因此和训练完全不同。</p>
 <div class="i-builds">承接 <a href="1-4.html#c-1-3-attention">注意力是一次“软查表”</a></div>
@@ -92,13 +92,13 @@ for name, scale, pre_ln in (('普通残差', 1.0, False), ('分支 × 1/√L', L
 <a class="next" href="1-5.html"><small>下一单元</small>1.5 复现 GPT-2：从模型到高效训练</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.21 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.22 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=d8ba8d07"></script>
-<script src="../assets/demos.js?v=d8ba8d07"></script>
-<script src="../assets/code.js?v=d8ba8d07"></script>
-<script src="../assets/motion.js?v=d8ba8d07"></script>
-<script src="../assets/theme.js?v=d8ba8d07"></script>
+<script src="../assets/reading.js?v=1afb0465"></script>
+<script src="../assets/demos.js?v=1afb0465"></script>
+<script src="../assets/code.js?v=1afb0465"></script>
+<script src="../assets/motion.js?v=1afb0465"></script>
+<script src="../assets/theme.js?v=1afb0465"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>

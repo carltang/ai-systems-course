@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.22（2026-12-02）
+
+1.4 的因果掩码一条：原来只说一次前向“得到 N 个预测、N 个损失”，没有说损失是怎么来的。现在讲清：每个位置要猜的词就写在文本里，所以每个位置都能对一次答案、各算一个损失，N 个损失取平均后做一次反向传播；配了一张三行的表。演示里对应的那一格也换了说法。
+
+The causal-mask card of 1.4 said only that one forward pass "gives N predictions and N losses", without saying where the losses come from. It now spells this out: the word each position must guess is written in the text, so every position is checked against its answer and gives a loss, and the N losses are averaged for one backward pass; a three-row table shows it. The matching readout of the demo is reworded too.
+
 ## 1.21（2026-12-02）
 
 第 0 部分按同一张清单核对了一遍：数字逐个复算（MFU 的例子、一层的时间账、B300 实测的换算、共享内存的页数都对得上），改了五处。0.1：一步训练的环节，摘要里数成七个、讲解和图里是六个，统一成六个。0.3：把 1 纳秒放大成 1 秒的比方里，一次网络往返（几十到几百微秒）写成了“一天到几天”，应为“几小时到几天”。0.2：bf16、Tensor Core、SM 第一次出现时各加半句说明和要讲它的单元；指向 1.5 的一处改成“会算”。0.3：源码导读末尾一句写课时留下的话，换成 2.4 实际做的事。

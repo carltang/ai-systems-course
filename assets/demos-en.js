@@ -12,7 +12,7 @@ window.KA_EN = {
 "# 个 warp": "# warps",
 "# 个词": "# words",
 "# 个请求": "# requests",
-"# 个（N 个损失）": "# (N losses)",
+"# 个，各对一次答案": "#, each checked against its answer",
 "# 优化器": "# Optimizer",
 "# 倍": "#×",
 "# 分钟": "# min",

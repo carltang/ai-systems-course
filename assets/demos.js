@@ -1934,7 +1934,7 @@
             var nextWord = showRow + 1 < WORDS.length ? WORDS[showRow + 1] : '…';
             text(ctx, fill('用它预测下一个词：“{0}”', nextWord), bx, barsTop + bh + 2, { size: 11.5, color: C.peers });
             p.set('masked', String(N * (N - 1) / 2));
-            p.set('preds', gen ? '1 个' : N + ' 个（N 个损失）', gen ? 'ink' : 'peers');
+            p.set('preds', gen ? '1 个' : N + ' 个，各对一次答案', gen ? 'ink' : 'peers');
             p.set('steps', gen ? N + ' 步，后一步等前一步' : '1 步', gen ? 'alert' : 'peers');
         };
         p.loop(tick);
