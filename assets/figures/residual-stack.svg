@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 364" width="760" height="364" font-family="'PingFang SC','Noto Sans CJK SC','Source Han Sans SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" role="img" aria-label="多层叠起来：没有残差连接和有残差连接">
+  <title>多层叠起来：没有残差连接和有残差连接</title>
+  <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b7280"/></marker></defs>
+  <rect width="760" height="364" rx="14" fill="#fbf9f4"/>
+  <text x="20" y="32" font-size="13" fill="#2b303b" font-weight="500" text-anchor="start" letter-spacing=".02em">没有残差连接：信号要依次穿过每一层，梯度要逐层乘回来</text>
+  <rect x="20" y="50" width="64" height="46" rx="10" fill="#ffffff" stroke="#cfc9bb" stroke-width="1.2"/>
+  <text x="52.0" y="78.0" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">x</text>
+  <rect x="122" y="50" width="128" height="46" rx="10" fill="#f1f0ec" stroke="#c9c5ba" stroke-width="1.2"/>
+  <text x="186.0" y="69.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">第 1 层</text>
+  <text x="186.0" y="90.0" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">输出取代输入</text>
+  <line x1="86" y1="73" x2="120" y2="73" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <rect x="286" y="50" width="128" height="46" rx="10" fill="#f1f0ec" stroke="#c9c5ba" stroke-width="1.2"/>
+  <text x="350.0" y="69.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">第 2 层</text>
+  <text x="350.0" y="90.0" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">输出取代输入</text>
+  <line x1="250" y1="73" x2="284" y2="73" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <rect x="450" y="50" width="128" height="46" rx="10" fill="#f1f0ec" stroke="#c9c5ba" stroke-width="1.2"/>
+  <text x="514.0" y="69.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">第 3 层</text>
+  <text x="514.0" y="90.0" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">输出取代输入</text>
+  <line x1="414" y1="73" x2="448" y2="73" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <line x1="580" y1="73" x2="632" y2="73" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <text x="652" y="78" font-size="16" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">…</text>
+  <line x1="662" y1="73" x2="674" y2="73" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <rect x="676" y="50" width="64" height="46" rx="10" fill="#ffffff" stroke="#cfc9bb" stroke-width="1.2"/>
+  <text x="708.0" y="78.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">输出</text>
+  <text x="20" y="148" font-size="13" fill="#2b303b" font-weight="500" text-anchor="start" letter-spacing=".02em">有残差连接：一条主路直通到底，每个模块只往主路上加一个修正量</text>
+  <rect x="20" y="181" width="64" height="46" rx="10" fill="#ffffff" stroke="#cfc9bb" stroke-width="1.2"/>
+  <text x="52.0" y="209.0" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">x</text>
+  <line x1="86" y1="204" x2="640" y2="204" stroke="#7fbf99" stroke-width="5" stroke-linecap="round"/>
+  <text x="652" y="209" font-size="16" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">…</text>
+  <line x1="662" y1="204" x2="674" y2="204" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <rect x="676" y="181" width="64" height="46" rx="10" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.2"/>
+  <text x="708.0" y="209.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">输出</text>
+  <rect x="112" y="252" width="150" height="48" rx="10" fill="#e8eefc" stroke="#8aa2e6" stroke-width="1.2"/>
+  <text x="187.0" y="272.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">模块 1</text>
+  <text x="187.0" y="293.0" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">归一化 → 注意力</text>
+  <line x1="138" y1="208" x2="138" y2="250" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <line x1="236" y1="252" x2="236" y2="217" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <circle cx="236" cy="204" r="11" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.4"/>
+  <text x="236" y="209.5" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">+</text>
+  <text x="248" y="232" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="start" letter-spacing=".02em">f1</text>
+  <rect x="296" y="252" width="150" height="48" rx="10" fill="#e8eefc" stroke="#8aa2e6" stroke-width="1.2"/>
+  <text x="371.0" y="272.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">模块 2</text>
+  <text x="371.0" y="293.0" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">归一化 → MLP</text>
+  <line x1="322" y1="208" x2="322" y2="250" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <line x1="420" y1="252" x2="420" y2="217" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <circle cx="420" cy="204" r="11" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.4"/>
+  <text x="420" y="209.5" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">+</text>
+  <text x="432" y="232" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="start" letter-spacing=".02em">f2</text>
+  <rect x="480" y="252" width="150" height="48" rx="10" fill="#e8eefc" stroke="#8aa2e6" stroke-width="1.2"/>
+  <text x="555.0" y="272.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">模块 3</text>
+  <text x="555.0" y="293.0" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="middle" letter-spacing=".02em">归一化 → 注意力</text>
+  <line x1="506" y1="208" x2="506" y2="250" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <line x1="604" y1="252" x2="604" y2="217" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <circle cx="604" cy="204" r="11" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.4"/>
+  <text x="604" y="209.5" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">+</text>
+  <text x="616" y="232" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="start" letter-spacing=".02em">f3</text>
+  <text x="20" y="332" font-size="12.5" fill="#6b7280" font-weight="400" text-anchor="start" letter-spacing=".02em">输出 = x + f1 + f2 + f3 + …：每个模块的修正量都直接到达输出；梯度沿主路回传，不经过任何模块里的乘法</text>
+  <text x="746" y="356" font-size="9.5" fill="#9AA5B4" text-anchor="end" letter-spacing=".04em">Zongyao Tang &amp; Claude · CC BY-NC-SA 4.0</text>
+</svg>

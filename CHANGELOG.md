@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.26（2026-12-03）
+
+1.4 的残差连接一条加了一张图，把很多层叠起来看：没有残差连接时，信号要依次穿过每一层；有了以后，一条主路直通到底，每个模块只往主路上加一个修正量。原来的图只画了一个模块。另外，朗读可以从任何一条开始（每条标题旁有个小喇叭），可以选声音，离开页面会自动停。
+
+The residual-connections card of 1.4 gains a drawing of many layers in a row: without residual connections the signal passes through every layer in turn; with them, one main path runs straight through and each module only adds a correction to it. The earlier drawing showed a single module. Also, reading aloud can begin at any card (a small speaker beside each title), the voice can be chosen, and it stops when the page is left.
+
 ## 1.25（2026-12-03）
 
 可以听课文了：每个单元顶上多了一个“朗读”按钮，用浏览器自带的语音从屏幕上的第一段读起，读到哪一段哪一段就标出来。页面底部的小条可以暂停、前后跳一段、调语速、换声音；朗读时点任何一段就从那里接着读。代码、表格和图不读，收起来的选读不读。声音来自你的设备，手机和电脑上不一样；不支持语音的浏览器不显示这个按钮。
