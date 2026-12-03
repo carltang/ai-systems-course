@@ -322,6 +322,21 @@ html.reading .unit-pager { max-width: var(--read-w); margin-left: auto; margin-r
 .theme-toggle { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; line-height: 1.5; padding: 3px 12px 3px 10px;
                 border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
 .theme-toggle svg { width: 14px; height: 14px; flex: none; }
+/* Reading aloud (static/js/speak.js): the button in the unit's bar, the paragraph being read, and the bar at the foot of the page */
+.speak-toggle { font: inherit; font-size: 13px; line-height: 1.5; padding: 3px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg);
+                color: var(--text-secondary); cursor: pointer; white-space: nowrap; margin-left: auto; }
+.speak-toggle:hover, .speak-toggle.on { border-color: var(--accent); color: var(--accent); }
+.unit-nav .speak-toggle + .theme-toggle, .unit-nav .speak-toggle + .read-toggle, .unit-nav .speak-toggle + .theme-toggle + .read-toggle { margin-left: 0; }
+.speaking { background: rgba(76, 110, 245, .12); box-shadow: 0 0 0 6px rgba(76, 110, 245, .12); border-radius: 4px; transition: background .2s; }
+.speak-bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; display: none; align-items: center; gap: 4px;
+             padding: 6px 8px; border-radius: 22px; background: var(--bg); border: 1px solid var(--border); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); max-width: calc(100vw - 20px); }
+.speak-bar.on { display: flex; }
+.speak-bar button { font: inherit; font-size: 15px; min-width: 40px; height: 36px; padding: 0 8px; border: 0; border-radius: 18px; background: transparent; color: var(--text); cursor: pointer; }
+.speak-bar button:hover { background: var(--bg-tertiary); }
+.speak-bar .speak-play { background: var(--accent); color: #fff; min-width: 46px; }
+.speak-bar .speak-play:hover { background: var(--accent); opacity: .9; }
+.speak-bar select { font: inherit; font-size: 12.5px; max-width: 120px; height: 32px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); color: var(--text-secondary); padding: 0 6px; }
+@media print { .speak-toggle, .speak-bar { display: none !important; } }
 .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
 :root[data-theme=dark] { color-scheme: dark;
         --k-page: #0E0F11; --k-sheet: #15161A; --k-ink: #D9D4C9; --k-ink-soft: #B3AEA3; --k-ink-faint: #827E76; --k-rule: #26282D;

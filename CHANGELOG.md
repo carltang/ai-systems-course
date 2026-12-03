@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.25（2026-12-03）
+
+可以听课文了：每个单元顶上多了一个“朗读”按钮，用浏览器自带的语音从屏幕上的第一段读起，读到哪一段哪一段就标出来。页面底部的小条可以暂停、前后跳一段、调语速、换声音；朗读时点任何一段就从那里接着读。代码、表格和图不读，收起来的选读不读。声音来自你的设备，手机和电脑上不一样；不支持语音的浏览器不显示这个按钮。
+
+The lessons can be listened to: every unit has a "Read aloud" button that reads with the browser's own voice from the first paragraph on screen and marks the paragraph it is reading. A small bar at the foot of the page pauses, steps a paragraph back or forward, changes speed and voice; while it reads, a click on any paragraph continues from there. Code, tables and drawings are not read, nor are folds left closed. The voice is your device's, so it differs between phone and computer; a browser without speech does not show the button.
+
 ## 1.24（2026-12-03）
 
 1.4 的因果掩码一条加了一个选读，把掩码写成公式：把后面位置的分数换成 −∞，exp(−∞) = 0，它们在 softmax 的分子和分母里都消失，剩下的式子和“只有前 t 个词”时逐项相同。配了一个三个词的数值例子、矩阵写法和一行 PyTorch 代码，最后接到 N 个损失的公式上。
