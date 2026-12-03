@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.27（2026-12-03）
+
+1.4 的残差连接一条补了一段：既然是相加，f(x) 的形状必须和 x 完全相同。所以 Transformer 主路上的张量从头到尾是同一个形状（每个位置一个 d 维向量），注意力和 MLP 的输出都回到 d 维，只有入口和出口改变形状；卷积网络形状不同的地方，是在直通的路上加一个投影。
+
+The residual-connections card of 1.4 gains a paragraph: since the two are added, f(x) must have exactly the shape of x. So the tensor on a Transformer's main path keeps one shape throughout (one d-dimensional vector per position), attention and the MLP both return to d dimensions, and only the entrance and the exit change the shape; where shapes differ in convolutional networks, a projection is put on the straight path.
+
 ## 1.26（2026-12-03）
 
 1.4 的残差连接一条加了一张图，把很多层叠起来看：没有残差连接时，信号要依次穿过每一层；有了以后，一条主路直通到底，每个模块只往主路上加一个修正量。原来的图只画了一个模块。另外，朗读可以从任何一条开始（每条标题旁有个小喇叭），可以选声音，离开页面会自动停。
