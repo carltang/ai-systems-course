@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.24（2026-12-03）
+
+1.4 的因果掩码一条加了一个选读，把掩码写成公式：把后面位置的分数换成 −∞，exp(−∞) = 0，它们在 softmax 的分子和分母里都消失，剩下的式子和“只有前 t 个词”时逐项相同。配了一个三个词的数值例子、矩阵写法和一行 PyTorch 代码，最后接到 N 个损失的公式上。
+
+The causal-mask card of 1.4 gains a further reading that writes the mask as formulas: scores of later positions become −∞, exp(−∞) = 0, and they drop out of the numerator and the denominator of the softmax, leaving term by term the formulas of "only the first t words". With a three-word example in numbers, the matrix form and one line of PyTorch, ending at the formula of the N losses.
+
 ## 1.23（2026-12-03）
 
 1.4 的因果掩码一条，读者又问：为什么有了掩码，训练就能一次算完所有位置？原文从“有了掩码”直接跳到了“同时算出来”。现在分两步讲：没有掩码时，N 道题只能分 N 次算，每次只送进前 t 个词；有了掩码，整段送一次，第 t 行只用到前 t 个词，结果和单独算的那一次一样，所以一次等于 N 次。并说明并行来自矩阵运算本身，掩码保证的是每一行都没有偷看。
