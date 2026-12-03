@@ -13,6 +13,9 @@
 (function () {
     'use strict';
     var synth = window.speechSynthesis, nav = document.querySelector('.unit-nav'), page = document.querySelector('.item-page');
+    // The browser's speech belongs to the whole browser, not to a page: what the page before was saying goes on
+    // unless someone stops it. Every page that loads this file stops it, whether or not it has anything to read.
+    if (synth) { try { synth.cancel(); } catch (e) { /* no speech after all */ } }
     if (!synth || !window.SpeechSynthesisUtterance || !nav || !page) return;
     var root = document.documentElement;
     var EN = /^en/i.test(root.getAttribute('lang') || '') || root.getAttribute('data-edition') === 'en';
@@ -212,6 +215,14 @@
         }
     });
     if (synth.addEventListener) synth.addEventListener('voiceschanged', fillVoices);
-    window.addEventListener('pagehide', function () { token++; synth.cancel(); });
-    synth.cancel();                               // a reload does not always stop what the page before was saying
+    // Leaving the page stops the reading. Not every browser tells a page in time that it is going, so this listens
+    // for each of the ways it may be told, and a click on a link that leads elsewhere stops it at once.
+    function leave() { if (playing) stop(); else { token++; synth.cancel(); } }
+    ['pagehide', 'beforeunload', 'unload'].forEach(function (name) { window.addEventListener(name, leave); });
+    document.addEventListener('click', function (e) {
+        var link = playing && e.target.closest && e.target.closest('a[href]');
+        if (!link || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        var href = link.getAttribute('href') || '';
+        if (href.charAt(0) !== '#' && href.indexOf('javascript:') !== 0) leave();
+    }, true);
 })();
