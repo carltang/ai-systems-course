@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.23（2026-12-03）
+
+1.4 的因果掩码一条，读者又问：为什么有了掩码，训练就能一次算完所有位置？原文从“有了掩码”直接跳到了“同时算出来”。现在分两步讲：没有掩码时，N 道题只能分 N 次算，每次只送进前 t 个词；有了掩码，整段送一次，第 t 行只用到前 t 个词，结果和单独算的那一次一样，所以一次等于 N 次。并说明并行来自矩阵运算本身，掩码保证的是每一行都没有偷看。
+
+The causal-mask card of 1.4 again, after a reader asked why the mask lets training compute every position at once: the text jumped from "with the mask" to "computed together". It now takes two steps: without the mask, the N exercises need N runs, each fed only the first t words; with it, the whole text goes in once and row t uses only the first t words, so its result is that of the separate run, and one run is the same as N. It also says that the parallelism comes from the matrix operation itself; what the mask guarantees is that no row has seen its answer.
+
 ## 1.22（2026-12-02）
 
 1.4 的因果掩码一条：原来只说一次前向“得到 N 个预测、N 个损失”，没有说损失是怎么来的。现在讲清：每个位置要猜的词就写在文本里，所以每个位置都能对一次答案、各算一个损失，N 个损失取平均后做一次反向传播；配了一张三行的表。演示里对应的那一格也换了说法。
