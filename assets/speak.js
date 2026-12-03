@@ -64,22 +64,36 @@
         return out;
     }
 
+    // The voices of this language, the pleasanter ones first (the same liking as the math lessons' player, mathlesson.js).
+    var LIKED = EN ? [/Natasha/i, /Karen/i, /Catherine/i, /Sonia/i, /Libby/i, /Aria/i, /Jenny/i, /Samantha/i, /Zira/i, /Hazel/i, /Female/i]
+                   : [/Xiaoxiao/i, /Xiaoyi/i, /Ting-?Ting/i, /Huihui/i, /Yaoyao/i, /Meijia/i, /Female|女/i];
+    function rank(v) {
+        var code = (v.lang || '').replace('_', '-').toLowerCase(), score = 0;
+        if (code.indexOf(LANG) !== 0) return -1;
+        LIKED.forEach(function (name, i) { if (name.test(v.name)) score = Math.max(score, 30 - i); });
+        if (/natural|online|enhanced|premium|neural/i.test(v.name)) score += 6;
+        if (code === 'en-au' || code === 'zh-cn') score += 4;
+        if (code === 'en-gb') score += 2;
+        return score;
+    }
     function voices() {
-        return synth.getVoices().filter(function (v) { return (v.lang || '').toLowerCase().replace('_', '-').indexOf(LANG) === 0; });
+        return synth.getVoices().filter(function (v) { return rank(v) >= 0; }).sort(function (a, b) { return rank(b) - rank(a); });
     }
     function voice() {
         var list = voices();
-        if (!list.length) return null;
-        var chosen = list.filter(function (v) { return v.name === voiceName; })[0];
-        if (chosen) return chosen;
-        var wanted = EN ? /en-(us|gb|au)/i : /zh-(cn|hans)/i;
-        return list.filter(function (v) { return wanted.test(v.lang.replace('_', '-')); })[0] || list[0];
+        return list.filter(function (v) { return v.name === voiceName; })[0] || list[0] || null;
     }
+    function escAttr(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
     function fillVoices() {
         if (!voiceSel) return;
         var list = voices(), now = voice();
-        voiceSel.innerHTML = list.map(function (v) { return '<option' + (now && v.name === now.name ? ' selected' : '') + '>' + v.name.replace(/</g, '') + '</option>'; }).join('');
-        voiceSel.style.display = list.length > 1 ? '' : 'none';
+        voiceSel.innerHTML = list.length
+            ? list.map(function (v) {
+                return '<option value="' + escAttr(v.name) + '"' + (now && v.name === now.name ? ' selected' : '') + '>'
+                    + escAttr(v.name.replace(/^Microsoft |^Google /, '')) + ' · ' + escAttr(v.lang) + '</option>';
+            }).join('')
+            : '<option>' + T.none + '</option>';
+        voiceSel.disabled = list.length < 2;
     }
 
     function mark() {
@@ -150,8 +164,8 @@
             + '<button type="button" data-do="toggle" class="speak-play"></button>'
             + '<button type="button" data-do="next" title="' + T.next + '">⏭</button>'
             + '<button type="button" data-do="rate" title="' + T.speed + '"></button>'
-            + '<select title="' + T.voice + '" aria-label="' + T.voice + '"></select>'
-            + '<button type="button" data-do="stop" title="' + T.close + '">✕</button>';
+            + '<button type="button" data-do="stop" title="' + T.close + '">✕</button>'
+            + '<label class="speak-voice">' + T.voice + ' <select aria-label="' + T.voice + '"></select></label>';
         document.body.appendChild(bar);
         playBtn = bar.querySelector('.speak-play');
         voiceSel = bar.querySelector('select');
