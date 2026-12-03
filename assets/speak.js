@@ -21,9 +21,9 @@
     var EN = /^en/i.test(root.getAttribute('lang') || '') || root.getAttribute('data-edition') === 'en';
     var T = EN
         ? { read: 'Read aloud', stop: 'Stop reading', title: 'Read this unit aloud, from the first paragraph on screen', pause: 'Pause', play: 'Go on',
-            prev: 'Previous paragraph', next: 'Next paragraph', speed: 'Speed', voice: 'Voice', close: 'Stop', none: 'This device has no voice for this language.', end: 'End of the unit.' }
+            here: 'Read aloud from this card', hint: 'Tap any paragraph to read from there', prev: 'Previous paragraph', next: 'Next paragraph', speed: 'Speed', voice: 'Voice', close: 'Stop', none: 'This device has no voice for this language.', end: 'End of the unit.' }
         : { read: '朗读', stop: '停止朗读', title: '朗读这一单元，从屏幕上的第一段开始', pause: '暂停', play: '继续',
-            prev: '上一段', next: '下一段', speed: '语速', voice: '声音', close: '停止', none: '这台设备没有这种语言的朗读声音。', end: '这一单元读完了。' };
+            here: '从这一条开始朗读', hint: '点任何一段，从那里接着读', prev: '上一段', next: '下一段', speed: '语速', voice: '声音', close: '停止', none: '这台设备没有这种语言的朗读声音。', end: '这一单元读完了。' };
     var LANG = EN ? 'en' : 'zh', RATES = [0.8, 1, 1.2, 1.5, 1.8];
     var SELECTOR = 'h1, .goal, .story p, .story li, .i-lead, .icard h3, .i-essence, .i-detail p, .i-detail li, .i-detail h4, '
                  + '.i-analogy, .i-impl, .recap p, .recap li';
@@ -135,12 +135,19 @@
         controls();
         setTimeout(say, 60);                     // some browsers drop an utterance spoken right after cancel()
     }
-    function start() {
+    // Where to begin: the paragraph asked for; else the one holding the reader's selection; else the first one on screen.
+    function start(from) {
         if (!voices().length && synth.getVoices().length) { window.alert(T.none); return; }
         collect();
         if (!blocks.length) return;
-        var first = 0;
-        for (var k = 0; k < blocks.length; k++) { if (blocks[k].getBoundingClientRect().bottom > 60) { first = k; break; } }
+        var first = from ? blocks.indexOf(from) : -1, sel = window.getSelection && window.getSelection();
+        if (first < 0 && sel && sel.rangeCount && String(sel).trim()) {
+            for (var node = sel.getRangeAt(0).startContainer; node && node !== page && first < 0; node = node.parentNode) first = blocks.indexOf(node);
+        }
+        if (first < 0) {
+            first = 0;
+            for (var k = 0; k < blocks.length; k++) { if (blocks[k].getBoundingClientRect().bottom > 80) { first = k; break; } }
+        }
         playing = true;
         build();
         go(first);
@@ -168,7 +175,8 @@
             + '<button type="button" data-do="next" title="' + T.next + '">⏭</button>'
             + '<button type="button" data-do="rate" title="' + T.speed + '"></button>'
             + '<button type="button" data-do="stop" title="' + T.close + '">✕</button>'
-            + '<label class="speak-voice">' + T.voice + ' <select aria-label="' + T.voice + '"></select></label>';
+            + '<label class="speak-voice">' + T.voice + ' <select aria-label="' + T.voice + '"></select></label>'
+            + '<span class="speak-hint">' + T.hint + '</span>';
         document.body.appendChild(bar);
         playBtn = bar.querySelector('.speak-play');
         voiceSel = bar.querySelector('select');
@@ -201,6 +209,18 @@
     button.title = T.title;
     button.textContent = T.read;
     button.addEventListener('click', function () { if (playing) stop(); else start(); });
+
+    // Every card has its own small button: read from this card on.
+    Array.prototype.forEach.call(page.querySelectorAll('.icard h3'), function (h) {
+        var here = document.createElement('button');
+        here.type = 'button';
+        here.className = 'speak-here';
+        here.title = T.here;
+        here.setAttribute('aria-label', T.here);
+        here.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11.2 5.2a4 4 0 0 1 0 5.6M12.9 3.4a6.5 6.5 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+        here.addEventListener('click', function (e) { e.stopPropagation(); if (playing) { collect(); go(Math.max(0, blocks.indexOf(h))); } else start(h); });
+        h.appendChild(here);
+    });
     var before = nav.querySelector('.theme-toggle') || nav.querySelector('.read-toggle');
     if (before) nav.insertBefore(button, before); else nav.appendChild(button);
 
