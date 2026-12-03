@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.28（2026-12-04）
+
+1.4 的选读里，“LayerNorm 放在哪里”一段重写：写出 pre-LN 和 post-LN 的两个式子，配一张新图；用 50 块的小网络量出每个模块改写主路的份量（pre-LN 0.50、0.08、0.02，post-LN 0.50、0.49、0.46）和权重扰动 1% 时输出移动多少（0.026 对 0.081），说明 post-LN 为什么要热身、层数多了难训练；也写了 pre-LN 的代价。
+
+In the further reading of 1.4, the passage on where the LayerNorm goes is rewritten: the two formulas of pre-LN and post-LN with a new figure; a 50-block toy network measures how much of the main path each module rewrites (pre-LN 0.50, 0.08, 0.02; post-LN 0.50, 0.49, 0.46) and how far the output moves when the weights are perturbed by 1% (0.026 against 0.081), which shows why post-LN needs a warm-up and is hard to train when deep; the price of pre-LN is given too.
+
 ## 1.27（2026-12-03）
 
 1.4 的残差连接一条补了一段：既然是相加，f(x) 的形状必须和 x 完全相同。所以 Transformer 主路上的张量从头到尾是同一个形状（每个位置一个 d 维向量），注意力和 MLP 的输出都回到 d 维，只有入口和出口改变形状；卷积网络形状不同的地方，是在直通的路上加一个投影。

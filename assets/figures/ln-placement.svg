@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 356" width="760" height="356" font-family="'PingFang SC','Noto Sans CJK SC','Source Han Sans SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" role="img" aria-label="LayerNorm 放在哪里：pre-LN 和 post-LN">
+  <title>LayerNorm 放在哪里：pre-LN 和 post-LN</title>
+  <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b7280"/></marker></defs>
+  <rect width="760" height="356" rx="14" fill="#fbf9f4"/>
+  <text x="20" y="32" font-size="13" fill="#2b303b" font-weight="500" text-anchor="start" letter-spacing=".02em">pre-LN（现在通用）：归一化在支路里，主路上只有加法</text>
+  <rect x="20" y="53" width="64" height="46" rx="10" fill="#ffffff" stroke="#cfc9bb" stroke-width="1.2"/>
+  <text x="52.0" y="81.0" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">x</text>
+  <line x1="86" y1="76" x2="660" y2="76" stroke="#7fbf99" stroke-width="5" stroke-linecap="round"/>
+  <line x1="662" y1="76" x2="674" y2="76" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <rect x="676" y="53" width="64" height="46" rx="10" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.2"/>
+  <text x="708.0" y="81.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">输出</text>
+  <rect x="150" y="118" width="110" height="44" rx="10" fill="#f1f0ec" stroke="#c9c5ba" stroke-width="1.2"/>
+  <text x="205.0" y="145.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">归一化</text>
+  <rect x="300" y="118" width="150" height="44" rx="10" fill="#e8eefc" stroke="#8aa2e6" stroke-width="1.2"/>
+  <text x="375.0" y="145.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">注意力或 MLP</text>
+  <line x1="205" y1="80" x2="205" y2="116" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <line x1="262" y1="140" x2="298" y2="140" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <path d="M452 140 L520 140 L520 89" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <circle cx="520" cy="76" r="11" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.4"/>
+  <text x="520" y="81.5" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">+</text>
+  <text x="20" y="192" font-size="13" fill="#2b303b" font-weight="500" text-anchor="start" letter-spacing=".02em">post-LN（最早的 Transformer）：相加以后整个归一化，归一化在主路上</text>
+  <rect x="20" y="213" width="64" height="46" rx="10" fill="#ffffff" stroke="#cfc9bb" stroke-width="1.2"/>
+  <text x="52.0" y="241.0" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">x</text>
+  <line x1="86" y1="236" x2="478" y2="236" stroke="#7fbf99" stroke-width="5" stroke-linecap="round"/>
+  <line x1="592" y1="236" x2="660" y2="236" stroke="#7fbf99" stroke-width="5" stroke-linecap="round"/>
+  <line x1="662" y1="236" x2="674" y2="236" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <rect x="676" y="213" width="64" height="46" rx="10" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.2"/>
+  <text x="708.0" y="241.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">输出</text>
+  <rect x="150" y="280" width="150" height="44" rx="10" fill="#e8eefc" stroke="#8aa2e6" stroke-width="1.2"/>
+  <text x="225.0" y="307.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">注意力或 MLP</text>
+  <line x1="205" y1="240" x2="205" y2="278" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <path d="M302 302 L400 302 L400 249" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#tip)"/>
+  <circle cx="400" cy="236" r="11" fill="#e4f3ea" stroke="#7fbf99" stroke-width="1.4"/>
+  <text x="400" y="241.5" font-size="16" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">+</text>
+  <rect x="480" y="214" width="110" height="44" rx="10" fill="#fbe9ec" stroke="#dc97a3" stroke-width="1.2"/>
+  <text x="535.0" y="241.0" font-size="14" fill="#2b303b" font-weight="500" text-anchor="middle" letter-spacing=".02em">归一化</text>
+  <text x="746" y="348" font-size="9.5" fill="#9AA5B4" text-anchor="end" letter-spacing=".04em">Zongyao Tang &amp; Claude · CC BY-NC-SA 4.0</text>
+</svg>

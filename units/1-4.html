@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=7dac3683">
+<link rel="stylesheet" href="../assets/site.css?v=2de56448">
 </head>
 <body>
 <main class="main">
@@ -68,7 +68,24 @@ for name, scale, pre_ln in (('普通残差', 1.0, False), ('分支 × 1/√L', L
     x = torch.randn(512, n)
     for _ in range(L):
         x = block(x, scale, pre_ln)
-    print(name, f'{x.std().item():.1e}')               # 约 3e7、约 2、约 7</pre><p><strong class="h">归一化在反向时做什么。</strong> LayerNorm 对输入的整体缩放不敏感：把输入乘 10，输出完全不变。反过来，传回输入的梯度就缩小到十分之一。这是一个自动的刹车：哪一层的数值涨大了，流进它的梯度就相应变小，那里的权重不会被更新得太猛；数值变小了，梯度相应变大。可以直接验证：在一次试验里，同一个 LayerNorm 的输入放大 10 倍，传回的梯度从 0.97 变成 0.097。</p><p><strong class="h">放在哪里有讲究。</strong> 最早的 Transformer 把 LayerNorm 放在相加之后（post-LN）：主路本身每层都要被归一化一次，那条直通的路不再原封不动。实践中这种放法层数一多就难训练，开头必须用很小的学习率慢慢热身。GPT-2 以后的模型大多改成放在每一支的输入处（pre-LN），主路保持干净，这就是正文说的“先归一化，再做注意力或 MLP，再和原输入相加”。</p><p><strong class="h">它们没管的。</strong> 每一支内部仍然是几层连乘，只是不再跨越整个网络；学习率太大时，权重本身被推得太大，照样会爆炸，所以梯度裁剪（1.3）和学习率预热还是要的。</p></div></details>
+    print(name, f'{x.std().item():.1e}')               # 约 3e7、约 2、约 7</pre><p><strong class="h">归一化在反向时做什么。</strong> LayerNorm 对输入的整体缩放不敏感：把输入乘 10，输出完全不变。反过来，传回输入的梯度就缩小到十分之一。这是一个自动的刹车：哪一层的数值涨大了，流进它的梯度就相应变小，那里的权重不会被更新得太猛；数值变小了，梯度相应变大。可以直接验证：在一次试验里，同一个 LayerNorm 的输入放大 10 倍，传回的梯度从 0.97 变成 0.097。</p><p><strong class="h">放在哪里有讲究：pre-LN 和 post-LN。</strong> 两种放法只差一步的顺序：</p><ul><li>pre-LN（现在通用）：x ← x + f(LN(x))。先在支路里归一化，再进模块，再加回主路。主路上只有加法。</li><li>post-LN（最早的 Transformer）：x ← LN(x + f(x))。先相加，再把相加的结果整个归一化。归一化在主路上。</li></ul><figure class="fig"><img src="../assets/figures/ln-placement.svg" alt="同一个模块，LayerNorm 的两种放法" loading="lazy"><figcaption>同一个模块，LayerNorm 的两种放法</figcaption></figure><p><strong class="h">差别一：主路不再是连加。</strong> pre-LN 走完 L 个模块，主路上是 x + f₁ + f₂ + … + f_L：最初的 x 和每个模块的修正量都原样留着。post-LN 每过一个模块，就把“原来的主路 + 新的修正量”一起缩回标准大小。两者差不多大时，相加以后方差约是 2，归一化把它除回 1，原来的内容就被冲淡了一半。直通的路还在，但每过一个模块都被除以约 √2；50 个模块之后，直通过来的那一份只剩 2⁻²⁵，约一亿分之三。信号和梯度实际上又得靠穿过一个个模块来传，回到了残差连接想避开的连乘。</p><p><strong class="h">差别二：每个模块改写多少。</strong> 用上面那个 50 块的网络量一量：每个模块相加的时候，新加上去的修正量占相加结果的几成（按方差算）。</p><table><thead><tr><th></th><th>第 1 个模块</th><th>第 10 个</th><th>第 50 个</th></tr></thead><tbody><tr><td>pre-LN</td><td>0.50</td><td>0.08</td><td>0.02</td></tr><tr><td>post-LN</td><td>0.50</td><td>0.49</td><td>0.46</td></tr></tbody></table><p>pre-LN 的主路越积越厚，第 l 个模块新加的一份只占 1/(l + 1)：后面的模块是在一个已经成形的整体上做小的修正。post-LN 的主路每次都被缩回原样，所以每个模块都改写掉大约一半，不管它排在第几个。</p><p><strong class="h">后果：权重动一点，输出动很多。</strong> 把所有权重随机扰动 1%，看最后输出的方向变了多少（两个单位向量之差的长度）：pre-LN 是 0.026，post-LN 是 0.081，三倍。训练的每一步都是对权重的一次这样的改动。post-LN 里，这一步稍大一点，输出就变得很不一样，而刚算出的梯度是对着改动之前的网络算的，下一步就可能走错；层数越多，这种放大叠得越多。所以它开头只能用很小的学习率慢慢热身，层数一多，热身也救不回来。</p><pre>import numpy as np
+n, L, B = 256, 50, 512
+def ln(x):
+    return (x - x.mean(-1, keepdims=True)) / x.std(-1, keepdims=True)
+def run(post, eps=0.0):
+    r, p = np.random.default_rng(0), np.random.default_rng(1)
+    x, share = r.standard_normal((B, n)), []
+    for _ in range(L):
+        W1 = r.standard_normal((n, n)) * (2 / n) ** 0.5 * (1 + eps * p.standard_normal((n, n)))
+        W2 = r.standard_normal((n, n)) * (1 / n) ** 0.5 * (1 + eps * p.standard_normal((n, n)))
+        f = np.maximum((x if post else ln(x)) @ W1, 0) @ W2       # 这一支的修正量
+        share.append(f.var() / (x.var() + f.var()))               # 相加以后，新加的这一份占多少
+        x = ln(x + f) if post else x + f
+    return x / np.linalg.norm(x, axis=-1, keepdims=True), share   # 只比方向，不比大小
+for name, post in (('pre-LN', False), ('post-LN', True)):
+    out, share = run(post)
+    moved = np.linalg.norm(out - run(post, eps=0.01)[0], axis=-1).mean()
+    print(name, [round(float(s), 2) for s in (share[0], share[9], share[49])], round(float(moved), 3))</pre><p>这和两篇论文的分析对得上。Liu 等人（2020）认为 post-LN 难训练的主要原因不是梯度消失，而是每一层对自己那一支依赖太重，把参数的小改动放大成输出的大变化。Xiong 等人（2020）证明，刚初始化时 post-LN 靠近输出的那几层参数梯度偏大，学习率一大就不稳，所以需要热身；pre-LN 的梯度平稳得多，可以不要热身。</p><p><strong class="h">pre-LN 也有代价。</strong> 主路从头到尾不归一化，数值随层数涨（上表的 7.2），所以最后一个模块之后要再补一个 LayerNorm，才能送去算每个词的分数。靠后的模块只占很小的份量，也有人认为这限制了很深的模型；post-LN 训得起来的时候，效果有时还略好一些。但 GPT-2 以后的大模型几乎都用 pre-LN：先保证训得动。</p><p><strong class="h">它们没管的。</strong> 每一支内部仍然是几层连乘，只是不再跨越整个网络；学习率太大时，权重本身被推得太大，照样会爆炸，所以梯度裁剪（1.3）和学习率预热还是要的。</p></div></details>
 <p class="i-analogy"><b>打个比方</b>像大楼里每层都有直达电梯：哪层的楼梯堵了，人照样能上下。</p>
 <p class="i-impl">所以 Transformer 能堆到几十上百层；每一层只需要学一点“修正”，而不是从头重新表示一切。</p>
 <div class="i-builds">承接 <a href="1-2.html#c-1-2-init">初始化决定信号能不能穿过几十层</a></div>
@@ -93,14 +110,14 @@ for name, scale, pre_ln in (('普通残差', 1.0, False), ('分支 × 1/√L', L
 <a class="next" href="1-5.html"><small>下一单元</small>1.5 复现 GPT-2：从模型到高效训练</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.27 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.28 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=7dac3683"></script>
-<script src="../assets/demos.js?v=7dac3683"></script>
-<script src="../assets/code.js?v=7dac3683"></script>
-<script src="../assets/motion.js?v=7dac3683"></script>
-<script src="../assets/theme.js?v=7dac3683"></script>
-<script src="../assets/speak.js?v=7dac3683"></script>
+<script src="../assets/reading.js?v=2de56448"></script>
+<script src="../assets/demos.js?v=2de56448"></script>
+<script src="../assets/code.js?v=2de56448"></script>
+<script src="../assets/motion.js?v=2de56448"></script>
+<script src="../assets/theme.js?v=2de56448"></script>
+<script src="../assets/speak.js?v=2de56448"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
