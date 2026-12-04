@@ -2,6 +2,12 @@
 
 第一次发布是 1.0，之后每更新一次，小版本号加一。The first publication was 1.0; each update since raises the minor number by one.
 
+## 1.29（2026-12-04）
+
+1.5 的 6N 一条把“它忽略了什么”说清楚：6N 按“每个参数一次乘加”来数，只数得到“数据 × 权重”；注意力里 Q 乘 Kᵀ 和乘以 V 是“数据 × 数据”，两边都不是参数，运算量由序列长度决定，所以被漏掉。
+
+The 6N card of 1.5 says plainly what it ignores: 6N counts one multiply-add per parameter and so only sees "data × weights"; in attention, Q times Kᵀ and "times V" are "data × data", with no parameter on either side and a cost set by the sequence length, so they are left out.
+
 ## 1.28（2026-12-04）
 
 1.4 的选读里，“LayerNorm 放在哪里”一段重写：写出 pre-LN 和 post-LN 的两个式子，配一张新图；用 50 块的小网络量出每个模块改写主路的份量（pre-LN 0.50、0.08、0.02，post-LN 0.50、0.49、0.46）和权重扰动 1% 时输出移动多少（0.026 对 0.081），说明 post-LN 为什么要热身、层数多了难训练；也写了 pre-LN 的代价。

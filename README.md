@@ -10,7 +10,7 @@
 
 这门课由 Zongyao Tang 在 Claude 协助下编写，用于自学和提升，难免有错误。发现问题欢迎在 issues 里提出，或发邮件到 zytangster [at] gmail.com。
 
-现在是 1.28 版（2026-12-04），历次更新见 `CHANGELOG.md`。
+现在是 1.29 版（2026-12-04），历次更新见 `CHANGELOG.md`。
 
 Zongyao Tang、Claude 编著。© 2026 Zongyao Tang，以 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 许可分享：须署名、不得商用、改编后以同样的许可分享。
 
@@ -24,6 +24,6 @@ The English edition is in `en/`: the same 45 units, drawings and demos, translat
 
 The course was written by Zongyao Tang with the help of Claude, for his own study, and errors are unavoidable. Please report problems in the issues, or email zytangster [at] gmail.com.
 
-This is version 1.28 (2026-12-04); `CHANGELOG.md` lists every update.
+This is version 1.29 (2026-12-04); `CHANGELOG.md` lists every update.
 
 By Zongyao Tang & Claude. © 2026 Zongyao Tang, shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): attribution, non-commercial, share alike.

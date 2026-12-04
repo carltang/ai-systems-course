@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Victor+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=2de56448">
+<link rel="stylesheet" href="../assets/site.css?v=e68aeeae">
 </head>
 <body>
 <main class="main">
@@ -36,7 +36,7 @@
 <div class="essence-head"><h2>讲解</h2></div><ol class="icards">
 <li class="icard" id="c-1-4-6n"><h3><span class="i-num">1</span>训练每个 token，大约要 6N 次浮点运算</h3>
 <p class="i-essence">N 是参数个数。前向时每个参数参与一次乘加，约 2N 次运算；反向要算对输入和对权重的两份梯度，约 4N 次。用它乘以训练的 token 数，再除以 GPU 的算力，就得到训练时间的理论下限。</p>
-<div class="i-detail"><p><strong class="h">数矩阵乘法。</strong> 4.1 会详细讲：Transformer 的运算量几乎全在矩阵乘法里。一个线性层把输入乘以权重矩阵，对一个位置的输入来说，每个权重参与一次乘法和一次加法，共 2 次浮点运算。模型的参数绝大部分是这些权重矩阵里的元素。所以处理一个 token（一个位置）：</p><ul><li><strong>前向</strong>：每个参数 2 次运算，约 2N。</li></ul><p><strong class="h">反向。</strong> 1.1 讲过，反向经过每一层时要算两样东西：</p><ul><li>损失对这一层<strong>输入</strong>的梯度（要继续往前传）：一次和前向同样规模的矩阵乘法，约 2N。</li><li>损失对这一层<strong>权重</strong>的梯度（用来更新参数）：又一次同样规模的矩阵乘法，约 2N。</li></ul><p>反向合计约 4N。<mark>前向加反向，每个 token 约 6N 次浮点运算</mark>。</p><figure class="fig"><img src="../assets/figures/flops-6n.svg" alt="三次同样规模的矩阵乘法" loading="lazy"><figcaption>三次同样规模的矩阵乘法</figcaption></figure><p><strong class="h">它忽略了什么。</strong> 注意力里“Q 乘 Kᵀ”和“乘以 V”这两步不涉及参数，运算量和序列长度有关，没有算进来；归一化、激活函数的运算量很小，也没算。词嵌入表算进了 N，查表却不做乘法；GPT-2 的输入和输出共用这张表，它在输出层正好做一次乘法，几乎不多算，两张表分开的模型才会多算输入那一张。所以它是一个量级上的估计，对常见的配置误差在一两成以内（下面的选读把这两笔账算了一遍）。</p><p><strong class="h">用处一：估算训练要多久。</strong> 总运算量 = 6N × 训练的 token 总数。除以硬件的实际运算速度，就是时间。124M 参数的 GPT-2 训练 100 亿个 token：6 × 1.24×10⁸ × 10¹⁰ ≈ 7.4×10¹⁸ 次。一张峰值 312 TFLOPS 的 A100 即使百分之百用上，也要 6.6 小时；按 40% 的利用率，是 16 小时左右。动手之前先算这一笔，能知道一个计划是否现实。</p><p><strong class="h">用处二：算 MFU。</strong> 0.2 讲过：MFU = 实际完成的运算速度 ÷ 硬件峰值。分子就是 6N × 实测的每秒 token 数。它告诉你离硬件的上限还有多远。</p><p><strong class="h">用处三：比较不同的模型和硬件。</strong> 模型大 10 倍，每个 token 的成本就大 10 倍。换一种 GPU，看它的峰值算力就能大致知道吞吐会怎么变（前提是别的瓶颈没有先出现）。</p><p>推理也有对应的估算：只有前向，每个 token 约 2N。但 4.1 会讲到，逐词生成时瓶颈不在运算量而在显存带宽，那时要换一把尺子。</p></div>
+<div class="i-detail"><p><strong class="h">数矩阵乘法。</strong> 4.1 会详细讲：Transformer 的运算量几乎全在矩阵乘法里。一个线性层把输入乘以权重矩阵，对一个位置的输入来说，每个权重参与一次乘法和一次加法，共 2 次浮点运算。模型的参数绝大部分是这些权重矩阵里的元素。所以处理一个 token（一个位置）：</p><ul><li><strong>前向</strong>：每个参数 2 次运算，约 2N。</li></ul><p><strong class="h">反向。</strong> 1.1 讲过，反向经过每一层时要算两样东西：</p><ul><li>损失对这一层<strong>输入</strong>的梯度（要继续往前传）：一次和前向同样规模的矩阵乘法，约 2N。</li><li>损失对这一层<strong>权重</strong>的梯度（用来更新参数）：又一次同样规模的矩阵乘法，约 2N。</li></ul><p>反向合计约 4N。<mark>前向加反向，每个 token 约 6N 次浮点运算</mark>。</p><figure class="fig"><img src="../assets/figures/flops-6n.svg" alt="三次同样规模的矩阵乘法" loading="lazy"><figcaption>三次同样规模的矩阵乘法</figcaption></figure><p><strong class="h">它忽略了什么。</strong> 6N 的数法是“每个参数做一次乘加”，所以只数得到“数据 × 权重”这一类乘法。注意力里有两步不是这一类：“Q 乘 Kᵀ”和“乘以 V”。Q、K、V 都是前面的线性层算出来的中间结果，不是权重（算出它们的那几个线性层有权重，已经数在 N 里了）；这两步是“数据 × 数据”，两边都不是参数，按参数数就数不到它们。它们的运算量也不由 N 决定，而由序列长度 T 决定：一个 token 要和 T 个位置各算一次，序列越长越多。所以 6N 把这一部分漏掉了。归一化、激活函数的运算量很小，也没算。词嵌入表算进了 N，查表却不做乘法；GPT-2 的输入和输出共用这张表，它在输出层正好做一次乘法，几乎不多算，两张表分开的模型才会多算输入那一张。所以它是一个量级上的估计，对常见的配置误差在一两成以内（下面的选读把这两笔账算了一遍）。</p><p><strong class="h">用处一：估算训练要多久。</strong> 总运算量 = 6N × 训练的 token 总数。除以硬件的实际运算速度，就是时间。124M 参数的 GPT-2 训练 100 亿个 token：6 × 1.24×10⁸ × 10¹⁰ ≈ 7.4×10¹⁸ 次。一张峰值 312 TFLOPS 的 A100 即使百分之百用上，也要 6.6 小时；按 40% 的利用率，是 16 小时左右。动手之前先算这一笔，能知道一个计划是否现实。</p><p><strong class="h">用处二：算 MFU。</strong> 0.2 讲过：MFU = 实际完成的运算速度 ÷ 硬件峰值。分子就是 6N × 实测的每秒 token 数。它告诉你离硬件的上限还有多远。</p><p><strong class="h">用处三：比较不同的模型和硬件。</strong> 模型大 10 倍，每个 token 的成本就大 10 倍。换一种 GPU，看它的峰值算力就能大致知道吞吐会怎么变（前提是别的瓶颈没有先出现）。</p><p>推理也有对应的估算：只有前向，每个 token 约 2N。但 4.1 会讲到，逐词生成时瓶颈不在运算量而在显存带宽，那时要换一把尺子。</p></div>
 <details class="i-more"><summary>选读：为什么反向的运算量约是前向的两倍</summary><div class="i-detail"><p><strong class="h">从一个数开始。</strong> 最小的“一层”：y = w × x，损失 L = ½(y − t)²。取 x = 3、w = 2、目标 t = 10。</p><ul><li>前向：y = 2 × 3 = 6，L = ½ × (6 − 10)² = 8。用了 1 次乘法。</li><li>反向先从损失那头拿到 ∂L/∂y = y − t = −4，也就是 1.1 里从后往前传的那个数。</li><li>对权重：∂L/∂w = ∂L/∂y × x = −4 × 3 = −12。1 次乘法。</li><li>对输入：∂L/∂x = ∂L/∂y × w = −4 × 2 = −8。又 1 次乘法。</li></ul><p>前向 1 次，反向 2 次。原因在乘法本身：y = w × x 对 w 的导数是 x，对 x 的导数是 w。乘法有两个输入，各要一份梯度，每一份都是“传回来的梯度 × 另一个输入”。</p><p><strong class="h">一层：前向每一次乘加，反向还两次。</strong> 线性层 Y = XW 只是把很多个这样的乘法排在一起：X 是 B × D_in（B 个 token），W 是 D_in × D_out，Y 是 B × D_out。前向里的每一次乘加是</p><p><code>y[b,j] += x[b,i] × w[i,j]</code></p><p>反向时，它恰好对应两次乘加：</p><ul><li><code>dw[i,j] += dy[b,j] × x[b,i]</code>：对所有 b 收拢起来，就是矩阵乘法 dW = Xᵀ dY。</li><li><code>dx[b,i] += dy[b,j] × w[i,j]</code>：对所有 j 收拢起来，就是 dX = dY Wᵀ。</li></ul><figure class="fig"><img src="../assets/figures/backward-twice.svg" alt="前向的一次乘加，在反向变成两次" loading="lazy"><figcaption>前向的一次乘加，在反向变成两次</figcaption></figure><table><thead><tr><th></th><th>算什么</th><th>形状</th><th>乘加次数</th></tr></thead><tbody><tr><td>前向</td><td>Y = XW</td><td>(B × D_in)(D_in × D_out)</td><td>B × D_in × D_out</td></tr><tr><td>反向，对权重</td><td>dW = Xᵀ dY</td><td>(D_in × B)(B × D_out)</td><td>B × D_in × D_out</td></tr><tr><td>反向，对输入</td><td>dX = dY Wᵀ</td><td>(B × D_out)(D_out × D_in)</td><td>B × D_in × D_out</td></tr></tbody></table><p>所以不只是“差不多两倍”：前向的乘加和反向的乘加是一对二地对应。一次乘加记 2 次浮点运算，摊到每个 token，前向是 2 × D_in × D_out，正好是这一层参数个数的 2 倍。所有层加起来，就是正文的 2N、4N、6N。</p><p>顺便也看清了 dW 为什么要对 batch 求和：同一个 w[i,j] 在前向里被 B 个 token 各用了一次，每用一次欠一份梯度，dW 把这 B 份加在一起。</p><p><strong class="h">自己数一遍。</strong> PyTorch 的 <code>FlopCounterMode</code> 会数出每个矩阵乘法的浮点运算次数：</p><pre>import torch
 from torch.utils.flop_counter import FlopCounterMode
 
@@ -90,14 +90,14 @@ print(fc.get_total_flops())     # 96：两次同样大小的矩阵乘法</pre><p
 <a class="next" href="2-1.html"><small>下一单元</small>2.1 张量与内存</a>
 </nav></div>
 </main>
-<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.28 版</a><br>
+<footer class="foot"><a href="../index.html">目录</a> · <a href="../about.html">关于这门课</a> · <a href="../about.html#versions">1.29 版</a><br>
 Zongyao Tang、Claude 编著 · © 2026 Zongyao Tang<br>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a> 许可分享：可以转载和改编，须署名、不得商用、改编后以同样的许可分享</footer>
-<script src="../assets/reading.js?v=2de56448"></script>
-<script src="../assets/demos.js?v=2de56448"></script>
-<script src="../assets/code.js?v=2de56448"></script>
-<script src="../assets/motion.js?v=2de56448"></script>
-<script src="../assets/theme.js?v=2de56448"></script>
-<script src="../assets/speak.js?v=2de56448"></script>
+<script src="../assets/reading.js?v=e68aeeae"></script>
+<script src="../assets/demos.js?v=e68aeeae"></script>
+<script src="../assets/code.js?v=e68aeeae"></script>
+<script src="../assets/motion.js?v=e68aeeae"></script>
+<script src="../assets/theme.js?v=e68aeeae"></script>
+<script src="../assets/speak.js?v=e68aeeae"></script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-lang]');if(!a)return;try{localStorage.setItem('ka-lang',a.getAttribute('data-lang'))}catch(x){}if(location.hash)a.href=a.href.split('#')[0]+location.hash})</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-mail]');if(!a)return;var m=a.getAttribute('data-mail').split('|');a.href='mailto:'+m[0]+'@'+m[1]+(m[2]?'?subject='+encodeURIComponent(m[2]):'')})</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(function () {});</script>
